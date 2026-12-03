@@ -121,4 +121,71 @@ export interface ApiRequestLog {
   bundleId: string;
 }
 
+// MARK: - API Health (logs summary + paged logs)
+
+export type SummaryRange = "1h" | "24h" | "7d";
+export type LogStatusFilter = "2xx" | "4xx" | "5xx" | "failed";
+export type LogSortOrder = "newest" | "oldest";
+
+export interface LogsTotals {
+  requests: number;
+  /** Status 400+ or no response at all. */
+  errors: number;
+  /** No HTTP response: offline, timeout or cancelled. */
+  networkFailures: number;
+  /** 0..1 */
+  errorRate: number;
+  p50Ms: number;
+  p95Ms: number;
+}
+
+export interface LogsTimelineBucket {
+  /** ISO start time of the bucket. */
+  bucket: string;
+  ok: number;
+  errors: number;
+}
+
+export interface EndpointStats {
+  method: string;
+  /** Grouped path, IDs replaced by ":id". */
+  path: string;
+  requests: number;
+  errors: number;
+  p95Ms: number;
+}
+
+export interface LogsSummary {
+  range: SummaryRange;
+  from: string;
+  to: string;
+  bucketMs: number;
+  /** True when the project had more logs than the backend reads for one summary. */
+  truncated: boolean;
+  totals: LogsTotals;
+  previous: LogsTotals;
+  timeline: LogsTimelineBucket[];
+  topEndpoints: EndpointStats[];
+}
+
+export interface LogsPageFilters {
+  status: LogStatusFilter | null;
+  slowOnly: boolean;
+  query: string;
+  order: LogSortOrder;
+}
+
+export interface LogsPage {
+  items: ApiRequestLog[];
+  nextCursor: string | null;
+}
+
+export interface DeleteLogsBatchResponse {
+  success: boolean;
+  deleted: number;
+  requestIds: string[];
+  notFound: string[];
+}
+
 export * from "./analytics";
+export * from "./crashes";

@@ -2,7 +2,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Activity, BarChart3, Bug, FolderKanban, LogOut, Menu, ScrollText, Settings, X, type LucideIcon } from "lucide-react";
+import { Activity, BarChart3, BookOpen, Bug, Flame, FolderKanban, LogOut, Menu, ScrollText, Settings, X, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/features/auth/auth-provider";
 import { Skeleton } from "@/components/ui/feedback";
 import { cn } from "@/lib/utils/cn";
@@ -26,6 +26,22 @@ function NavLink({ item }: { item: NavItem }) {
       )}
     >
       <Icon className="h-4 w-4" /> {item.label}
+    </Link>
+  );
+}
+
+/** "Docs" button in the top bar. Inside a project it passes the project id so the docs show that project's API key. */
+function DocsButton({ projectId, active }: { projectId: string | null; active: boolean }) {
+  return (
+    <Link
+      href={projectId ? `/docs?project=${projectId}` : "/docs"}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "inline-flex h-9 items-center gap-2 rounded-md border px-3.5 text-sm font-medium",
+        active ? "border-brand bg-brand-soft text-brand" : "border-line-strong bg-white text-ink hover:bg-canvas",
+      )}
+    >
+      <BookOpen className="h-4 w-4" /> Docs
     </Link>
   );
 }
@@ -63,10 +79,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   // Inside a project the sidebar also lists that project's sections.
   const projectBase = pathname.match(/^\/projects\/[^/]+/)?.[0] ?? null;
+  const projectId = projectBase ? projectBase.split("/")[2] : null;
+  const docsButton = <DocsButton projectId={projectId} active={pathname.startsWith("/docs")} />;
   const projectLinks: NavItem[] = projectBase
     ? [
         { href: projectBase, label: "Logs", icon: ScrollText, active: pathname === projectBase || pathname.startsWith(`${projectBase}/logs`) },
         { href: `${projectBase}/analytics`, label: "Analytics", icon: BarChart3, active: pathname.startsWith(`${projectBase}/analytics`) },
+        { href: `${projectBase}/crashes`, label: "Crashes", icon: Flame, active: pathname.startsWith(`${projectBase}/crashes`) },
         { href: `${projectBase}/debug`, label: "Debug view", icon: Bug, active: pathname.startsWith(`${projectBase}/debug`) },
         { href: `${projectBase}/settings`, label: "Settings", icon: Settings, active: pathname.startsWith(`${projectBase}/settings`) },
       ]
@@ -111,9 +130,16 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Mobile top bar + drawer */}
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-white px-4 py-3 lg:hidden">
         <Brand />
-        <button onClick={() => setOpen(true)} aria-label="Open menu" className="rounded p-1.5 hover:bg-black/5">
-          <Menu className="h-5 w-5" />
-        </button>
+        <div className="flex items-center gap-2">
+          {docsButton}
+          <button onClick={() => setOpen(true)} aria-label="Open menu" className="rounded p-1.5 hover:bg-black/5">
+            <Menu className="h-5 w-5" />
+          </button>
+        </div>
+      </header>
+      {/* Desktop top bar */}
+      <header className="sticky top-0 z-20 hidden h-14 items-center justify-end border-b border-line bg-white px-8 lg:flex">
+        {docsButton}
       </header>
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">

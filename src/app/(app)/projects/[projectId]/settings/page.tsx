@@ -20,6 +20,8 @@ import {
   updateProjectMemberRole,
 } from "@/lib/api/projects";
 import { useAuth } from "@/features/auth/auth-provider";
+import { DsymList } from "@/features/crashes/dsym-list";
+import { DownloadPlistButton } from "@/features/projects/download-plist-button";
 import { formatDate } from "@/lib/utils/format";
 import type { ProjectMember, ProjectRole } from "@/types";
 
@@ -296,11 +298,13 @@ export default function ProjectSettingsPage() {
               <div>
                 <h2 className="text-sm font-semibold">Project API key</h2>
                 <p className="mt-1 max-w-xl text-xs leading-relaxed text-ink-soft">
-                  View the key used by your app. Regenerating it immediately invalidates the current key.
+                  View the key used by your app, or download APIObservability-Info.plist (key + server URL) and drag it
+                  into Xcode. Regenerating the key immediately invalidates the current one.
                 </p>
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
+              <DownloadPlistButton projectId={projectId} />
               <Button variant="secondary" loading={loadingApiKey} onClick={() => void handleViewApiKey()}>
                 <KeyRound className="h-3.5 w-3.5" /> {loadingApiKey ? "Loading key..." : "View API key"}
               </Button>
@@ -324,6 +328,11 @@ export default function ProjectSettingsPage() {
           )}
         </section>
       )}
+
+      {/* Debug symbols live here, not on the Crashes page: they are setup, not daily data. */}
+      <div className="mt-6">
+        <DsymList projectId={projectId} />
+      </div>
 
       <ConfirmDialog
         open={!!memberToRemove}

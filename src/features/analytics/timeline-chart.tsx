@@ -11,7 +11,7 @@ const MARGIN = { top: 10, right: 8, bottom: 26, left: 44 };
 const TICKS = 4;
 
 /** Round the top of the axis up to a tidy number so the 4 grid lines are whole counts. */
-function niceMax(value: number): number {
+export function niceMax(value: number): number {
   if (value <= TICKS) return TICKS;
   const magnitude = 10 ** Math.floor(Math.log10(value / TICKS));
   const n = value / TICKS / magnitude;

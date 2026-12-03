@@ -1,0 +1,61 @@
+import { describe, expect, it } from "vitest";
+import {
+  analyticsFullConfigCode,
+  analyticsUrl,
+  appStartCode,
+  INFO_PLIST_FILE_NAME,
+  infoPlist,
+  logsFullConfigCode,
+  manualUploadCode,
+  monitoringUrl,
+  type GuideValues,
+} from "./guide-snippets";
+
+const values: GuideValues = {
+  apiKey: "obs_test_key",
+  baseUrl: "https://api.example.com",
+  projectName: "Shop",
+  bundleId: "com.example.shop",
+};
+
+describe("setup guide snippets", () => {
+  it("builds the endpoints the SDK expects", () => {
+    expect(monitoringUrl(values)).toBe("https://api.example.com/api/v1/monitoring/logs");
+    expect(analyticsUrl(values)).toBe("https://api.example.com/api/v1/analytics/events");
+  });
+
+  it("fills the project's key and URLs into the start code", () => {
+    const code = appStartCode(values);
+    expect(code).toContain('apikey: "obs_test_key"'); // logs config uses lowercase apikey
+    expect(code).toContain('apiKey: "obs_test_key"'); // analytics config uses apiKey
+    expect(code).toContain("https://api.example.com/api/v1/monitoring/logs");
+    expect(code).toContain("import APIObservabilityKit");
+  });
+
+  it("keeps the SDK's argument order in the full logs config", () => {
+    const code = logsFullConfigCode(values);
+    const order = ["enabled:", "uploadLogs:", "monitoringURL:", "apikey:", "ignoredHosts:", "sensitiveHeaders:", "deviceId:", "includedHosts:", "uploadResponseBody:", "logToConsole:"];
+    const positions = order.map((label) => code.indexOf(label));
+    expect(positions.every((position) => position >= 0)).toBe(true);
+    expect([...positions].sort((a, b) => a - b)).toEqual(positions);
+  });
+
+  it("keeps the analytics init argument order", () => {
+    const code = analyticsFullConfigCode(values);
+    const order = ["apiKey:", "endpoint:", "debug:", "debugDeviceName:", "flushInterval:", "batchSize:", "autoTrackScreens:", "sessionTimeout:", "autoTrackCrashes:", "logUploads:"];
+    const positions = order.map((label) => code.indexOf(label));
+    expect([...positions].sort((a, b) => a - b)).toEqual(positions);
+  });
+
+  it("writes the plist and the manual upload command with the project's values", () => {
+    expect(infoPlist(values)).toContain("<string>obs_test_key</string>");
+    expect(infoPlist(values)).toContain("<string>https://api.example.com</string>");
+    expect(manualUploadCode(values)).toContain("--url https://api.example.com");
+  });
+
+  it("escapes XML characters so the downloaded plist stays valid", () => {
+    const plist = infoPlist({ apiKey: "a<b&c", baseUrl: "https://x.com" });
+    expect(plist).toContain("<string>a&lt;b&amp;c</string>");
+    expect(INFO_PLIST_FILE_NAME).toBe("APIObservability-Info.plist");
+  });
+});
