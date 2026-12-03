@@ -40,9 +40,17 @@ npm run build
 - **Debug symbols (dSYM)** list on the project **Settings** page, to check that a build's symbols were uploaded.
 - Code: `src/features/crashes/`, API calls in `src/lib/api/crashes.ts`, pure helpers (tested) in `src/lib/utils/crash-frames.ts`.
 
+## Performance page
+- **Performance** in the project sidebar (`/projects/<id>/performance`): tabs **Memory**, **CPU**, **Battery**, **Leaks**, and a range of 24 hours / 7 days / 30 days.
+- Memory, CPU and Battery show the **problems list first** ("Memory problems", ...: issue, file:line, times seen, peak, last version, last seen; open/resolved; paged on the server), then the chart (bar = average, line = p95) and the per-screen table. Leaks shows only the leaked screens.
+- The memory chart comes from per-minute samples, so short spikes appear only in the problems list. On Memory, when there is no memory hotspot yet, a note explains `performanceProfiling: true` (Debug / TestFlight only) and links to Docs → Performance.
+- Issue page (`/projects/<id>/performance/<issueId>`): **Where in your code** (file:line), the stack of the latest reports (for leaks: **Where it was created**), mark resolved / reopen, and screen / app version / device breakdowns.
+- Code: `src/features/performance/`, API calls in `src/lib/api/performance.ts`, pure helpers (tested) in `src/lib/utils/performance-format.ts` and `src/lib/utils/performance-series.ts`.
+- Test: `npm test` runs `performance-format.test.ts` and `performance-series.test.ts`. End to end: run the SDK demo app with `-APIObsPerfTest` against a local backend and open the page.
+
 ## Docs page
-- A **Docs** button in the top bar (every page) opens `/docs`: step-by-step SDK implementation docs with 4 tabs, **Projects** (create a project, API key, add the SDK, start code: common to every app), **Logs**, **Analytics**, **Crashlytics** (crash reports plus the full dSYM setup: plist, Run Script phase, Input Files, `DWARF with dSYM File` build setting, checking in Settings → Debug symbols).
-- Opened from inside a project, the URL carries `?project=<id>` and every code sample is filled with that project's API key and bundle id plus the server URL (`NEXT_PUBLIC_API_BASE_URL`), each with a Copy button. Opened elsewhere, placeholders are shown. `?tab=logs|analytics|crashlytics` opens one tab directly.
+- A **Docs** button in the top bar (every page) opens `/docs`: step-by-step SDK implementation docs with 5 tabs, **Projects** (create a project, API key, add the SDK, start code: common to every app), **Logs**, **Analytics**, **Crashlytics** (crash reports plus the full dSYM setup: plist, Run Script phase, Input Files, `DWARF with dSYM File` build setting, checking in Settings → Debug symbols), **Performance** (on by default, the `autoTrackPerformance` / `performanceProfiling` flags, dSYMs, what each tab shows, overhead).
+- Opened from inside a project, the URL carries `?project=<id>` and every code sample is filled with that project's API key and bundle id plus the server URL (`NEXT_PUBLIC_API_BASE_URL`), each with a Copy button. Opened elsewhere, placeholders are shown. `?tab=logs|analytics|crashlytics|performance` opens one tab directly.
 - **Download APIObservability-Info.plist** (project Settings, API key section, owners and app managers): builds the plist with the project's API key and the backend URL, so it can be dragged into Xcode instead of typed. The Docs Crashlytics tab explains it.
 - The backend URL in the Docs and the plist is `NEXT_PUBLIC_SDK_BASE_URL`, default `https://api-observability-backend.onrender.com`. It is separate from `NEXT_PUBLIC_API_BASE_URL` (what the dashboard itself calls), so a dashboard run against a local backend still gives apps the production URL.
 - Code: `src/features/setup-guide/`. All Swift/plist text lives in `guide-snippets.ts` (tested in `guide-snippets.test.ts`) so it is easy to update when the SDK API changes.

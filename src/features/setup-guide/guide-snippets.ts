@@ -1,5 +1,5 @@
 /** The four tabs of the Docs page. */
-export type GuideTab = "projects" | "logs" | "analytics" | "crashlytics";
+export type GuideTab = "projects" | "logs" | "analytics" | "crashlytics" | "performance";
 
 /**
  * Copy-paste code for the setup guide, filled with the project's own values.
@@ -142,7 +142,9 @@ export function analyticsFullConfigCode(values: GuideValues): string {
     autoTrackScreens: true,       // UIKit screens are tracked automatically
     sessionTimeout: 30 * 60,      // new session after 30 min in background
     autoTrackCrashes: true,       // crash reports (see the Crashes tab)
-    logUploads: false             // console output; keep false in Release
+    logUploads: false,            // console output; keep false in Release
+    autoTrackPerformance: true,   // memory, CPU, battery, hangs, leaks (Performance tab)
+    performanceProfiling: false   // Debug / TestFlight only (Performance tab)
 )
 #if DEBUG
 configuration.debug = true
@@ -188,6 +190,21 @@ APIAnalytics.shared.setDebugEnabled(true)
 APIAnalytics.shared.flush()`;
 
 /** File name the dSYM upload script looks for; also the download name in Settings. */
+/** The two optional performance flags (both have defaults, so this is only needed to change them). */
+export function performanceConfigCode(values: GuideValues): string {
+  return `var configuration = APIAnalyticsConfiguration(
+    apiKey: "${values.apiKey}",
+    autoTrackPerformance: true,   // default true; set false to turn performance monitoring off
+    performanceProfiling: false   // default false; see below
+)
+#if DEBUG
+// Exact allocating file:line for memory hotspots. Debug / TestFlight only,
+// never in App Store builds (it uses an undocumented malloc hook).
+configuration.performanceProfiling = true
+#endif
+APIAnalytics.shared.start(configuration: configuration)`;
+}
+
 export const INFO_PLIST_FILE_NAME = "APIObservability-Info.plist";
 
 /** Escapes text for an XML element, so an odd character in a value cannot break the plist. */

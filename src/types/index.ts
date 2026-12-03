@@ -189,3 +189,4 @@ export interface DeleteLogsBatchResponse {
 
 export * from "./analytics";
 export * from "./crashes";
+export * from "./performance";

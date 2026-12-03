@@ -26,7 +26,7 @@ export function crashKind(report: Pick<CrashReport, "exceptionName" | "signal" |
 export function symbolicationNote(report: Pick<CrashReport, "symbolicationStatus" | "missingUuids">): string | null {
   switch (report.symbolicationStatus) {
     case "received":
-      return "This crash is still being processed. Refresh in a minute.";
+      return "This report is still being processed. Refresh in a minute.";
     case "pending_symbols":
       return `No dSYM uploaded for this build yet (${report.missingUuids.join(", ")}). Upload it with scripts/upload-dsyms.sh and this stack is symbolicated automatically.`;
     case "failed":

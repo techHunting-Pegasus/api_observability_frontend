@@ -8,6 +8,7 @@ import {
   logsFullConfigCode,
   manualUploadCode,
   monitoringUrl,
+  performanceConfigCode,
   type GuideValues,
 } from "./guide-snippets";
 
@@ -42,9 +43,16 @@ describe("setup guide snippets", () => {
 
   it("keeps the analytics init argument order", () => {
     const code = analyticsFullConfigCode(values);
-    const order = ["apiKey:", "endpoint:", "debug:", "debugDeviceName:", "flushInterval:", "batchSize:", "autoTrackScreens:", "sessionTimeout:", "autoTrackCrashes:", "logUploads:"];
+    const order = ["apiKey:", "endpoint:", "debug:", "debugDeviceName:", "flushInterval:", "batchSize:", "autoTrackScreens:", "sessionTimeout:", "autoTrackCrashes:", "logUploads:", "autoTrackPerformance:", "performanceProfiling:"];
     const positions = order.map((label) => code.indexOf(label));
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
+  });
+
+  it("shows the performance flags with the project's key, profiling only in DEBUG", () => {
+    const code = performanceConfigCode(values);
+    expect(code).toContain('apiKey: "obs_test_key"');
+    expect(code.indexOf("autoTrackPerformance:")).toBeLessThan(code.indexOf("performanceProfiling:"));
+    expect(code.indexOf("#if DEBUG")).toBeLessThan(code.indexOf("configuration.performanceProfiling = true"));
   });
 
   it("writes the plist and the manual upload command with the project's values", () => {

@@ -3,11 +3,14 @@ import { cn } from "@/lib/utils/cn";
 import { frameLocation, frameTitle, symbolicationNote } from "@/lib/utils/crash-frames";
 import type { CrashReport } from "@/types";
 
+/** What the stack view needs; crash and performance reports both have it. */
+type StackSource = Pick<CrashReport, "frames" | "symbolicationStatus" | "missingUuids">;
+
 /**
  * The crashed thread's stack, top frame first. App frames are highlighted
  * because that is where the bug usually is; system frames are dimmed.
  */
-export function StackTrace({ report }: { report: CrashReport }) {
+export function StackTrace({ report }: { report: StackSource }) {
   const note = symbolicationNote(report);
   const frames = report.frames ?? [];
 
