@@ -10,6 +10,11 @@ npm run dev                  # http://localhost:3000
 ```
 Render free tier cold start ho sakta hai: pehli request 30-60s tak slow ho sakti hai.
 
+## Deploy (Vercel)
+- Production: https://api-observability-dashboard-azure.vercel.app (Vercel project `api-observability-dashboard`, linked to this GitHub repo; pushes to `main` deploy to production).
+- Env vars on Vercel: `NEXT_PUBLIC_API_BASE_URL` and `NEXT_PUBLIC_SDK_BASE_URL` = `https://api-observability-backend.onrender.com`. They are read at build time, so redeploy after changing them.
+- The backend must allow this origin: `CORS_ORIGINS` on Render.
+
 ## Structure
 - `src/lib/api/` — `client.ts` (base URL, JWT header, 401 handling), `auth.ts`, `projects.ts`, `logs.ts`, `analytics.ts`
 - `src/lib/utils/logs-health.ts` — pure helpers for API health + log filters (query string, URL state, percent change)
