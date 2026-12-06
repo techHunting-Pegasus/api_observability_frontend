@@ -22,6 +22,7 @@ import {
 import { useAuth } from "@/features/auth/auth-provider";
 import { DsymList } from "@/features/crashes/dsym-list";
 import { DownloadPlistButton } from "@/features/projects/download-plist-button";
+import { ProjectFeatures } from "@/features/projects/project-features";
 import { formatDate } from "@/lib/utils/format";
 import type { ProjectMember, ProjectRole } from "@/types";
 
@@ -328,6 +329,8 @@ export default function ProjectSettingsPage() {
           )}
         </section>
       )}
+
+      <ProjectFeatures projectId={projectId} />
 
       {/* Debug symbols live here, not on the Crashes page: they are setup, not daily data. */}
       <div className="mt-6">

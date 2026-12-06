@@ -1,5 +1,5 @@
 /** The four tabs of the Docs page. */
-export type GuideTab = "projects" | "logs" | "analytics" | "crashlytics" | "performance";
+export type GuideTab = "projects" | "logs" | "analytics" | "crashlytics" | "performance" | "source";
 
 /**
  * Copy-paste code for the setup guide, filled with the project's own values.
@@ -242,6 +242,25 @@ export function manualUploadCode(values: GuideValues): string {
   --api-key ${values.apiKey} \\
   --path ~/Library/Developer/Xcode/Archives/<date>/MyApp.xcarchive`;
 }
+
+/** Archive post-action: uploads the source next to the dSYMs (reads the plist itself). */
+export const sourcePostActionCode = `mkdir -p "$HOME/Library/Logs/APIObservability"
+"\${SRCROOT}/path/to/ApiobservailtyKitiOS/scripts/upload-source.sh" > "$HOME/Library/Logs/APIObservability/source-upload.log" 2>&1`;
+
+/** Manual source upload of one archive, with the project's URL and key. */
+export function sourceUploadCode(values: GuideValues): string {
+  return `path/to/ApiobservailtyKitiOS/scripts/upload-source.sh \\
+  --url ${values.baseUrl} \\
+  --api-key ${values.apiKey} \\
+  --archive ~/Library/Developer/Xcode/Archives/<date>/MyApp.xcarchive \\
+  --src /path/to/MyApp`;
+}
+
+/** Example .obsignore: one glob per line, relative to SRCROOT. */
+export const obsignoreExample = `# Never upload these (one pattern per line)
+Generated/
+Secrets/*
+*Keys.swift`;
 
 export const buildXcframeworkCode = `cd path/to/ApiobservailtyKitiOS
 bash scripts/build-xcframework.sh

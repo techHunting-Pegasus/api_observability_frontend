@@ -8,6 +8,9 @@ import { ErrorState, PageHeader, Skeleton } from "@/components/ui/feedback";
 import { useToast } from "@/components/ui/toast";
 import { BreakdownCard } from "@/features/analytics/breakdown-card";
 import { StackTrace } from "@/features/crashes/stack-trace";
+import { FixSuggestionPanel } from "@/features/ai-fix/fix-suggestion-panel";
+import { CodeSnippet, type SnippetSelection } from "@/features/source-code/code-snippet";
+import { firstAppFrameIndex } from "@/lib/utils/source-snippet";
 import { useAsync } from "@/hooks/use-async";
 import { toApiError } from "@/lib/api/client";
 import { getPerformanceIssue, updatePerformanceIssueStatus } from "@/lib/api/performance";
@@ -41,8 +44,8 @@ export function PerformanceIssueDetail({ projectId, issueId }: { projectId: stri
     <div className="space-y-6">
       {backLink}
       <IssueHeader projectId={projectId} data={detail.data} onStatusChanged={setStatus} />
-      <CodeLocationCard data={detail.data} />
-      <LatestReports data={detail.data} />
+      <SourceAndStack projectId={projectId} data={detail.data} />
+      <FixSuggestionPanel projectId={projectId} kind="performance" issueId={issueId} />
       <div className="grid gap-4 lg:grid-cols-3">
         <ValueBreakdown title="Screens" values={detail.data.breakdown.screens} />
         <ValueBreakdown title="App versions" values={detail.data.breakdown.appVersions} />
@@ -85,8 +88,28 @@ function IssueHeader({ projectId, data, onStatusChanged }: { projectId: string; 
   );
 }
 
-/** The answer to "where in my code": class, file, line and function. */
-function CodeLocationCard({ data }: { data: Detail }) {
+/** Where the source starts: a leak shows its class definition, others the first app frame. */
+function initialSelection(data: Detail): SnippetSelection | null {
+  const latest = data.reports[0];
+  if (!latest) return null;
+  if (data.issue.kind === "leak" && latest.definition) return { reportId: latest.id, frame: "definition" };
+  const frame = firstAppFrameIndex(latest.frames);
+  return frame === null ? null : { reportId: latest.id, frame };
+}
+
+/** "Where in your code" with the selected frame's source, then the stack (click a frame to change it). */
+function SourceAndStack({ projectId, data }: { projectId: string; data: Detail }) {
+  const [selection, setSelection] = useState<SnippetSelection | null>(() => initialSelection(data));
+  return (
+    <>
+      <CodeLocationCard data={data} projectId={projectId} selection={selection} />
+      <LatestReports data={data} selection={selection} onSelectFrame={setSelection} />
+    </>
+  );
+}
+
+/** The answer to "where in my code": class, file, line and function, then the source lines. */
+function CodeLocationCard({ data, projectId, selection }: { data: Detail; projectId: string; selection: SnippetSelection | null }) {
   const { issue } = data;
   const latest = data.reports[0];
   const definedIn = latest?.definition ? fileAndLine(latest.definition.file, latest.definition.line) : null;
@@ -112,11 +135,24 @@ function CodeLocationCard({ data }: { data: Detail }) {
           ))}
         </dl>
       )}
+      {selection && (
+        <div className="mt-4">
+          <CodeSnippet projectId={projectId} kind="performance" selection={selection} />
+        </div>
+      )}
     </Card>
   );
 }
 
-function LatestReports({ data }: { data: Detail }) {
+function LatestReports({
+  data,
+  selection,
+  onSelectFrame,
+}: {
+  data: Detail;
+  selection: SnippetSelection | null;
+  onSelectFrame: (selection: SnippetSelection) => void;
+}) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const report = data.reports[selectedIndex];
   if (!report) return <Card title="Stack">No reports kept for this issue (older ones are removed after the retention period).</Card>;
@@ -143,7 +179,11 @@ function LatestReports({ data }: { data: Detail }) {
       }
     >
       <ReportMetrics report={report} />
-      <StackTrace report={report} />
+      <StackTrace
+        report={report}
+        onSelectFrame={(frame) => onSelectFrame({ reportId: report.id, frame })}
+        selectedFrame={selection?.reportId === report.id && typeof selection.frame === "number" ? selection.frame : null}
+      />
     </Card>
   );
 }

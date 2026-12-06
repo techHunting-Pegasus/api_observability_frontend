@@ -13,6 +13,9 @@ import { getCrashIssue, updateCrashIssueStatus } from "@/lib/api/crashes";
 import { crashKind } from "@/lib/utils/crash-frames";
 import { formatCount, formatDateTime } from "@/lib/utils/format";
 import type { BreakdownValue, CrashIssueDetail as Detail, CrashIssueStatus } from "@/types";
+import { FixSuggestionPanel } from "@/features/ai-fix/fix-suggestion-panel";
+import { CodeSnippet, type SnippetSelection } from "@/features/source-code/code-snippet";
+import { firstAppFrameIndex } from "@/lib/utils/source-snippet";
 import { StackTrace } from "./stack-trace";
 
 /** One crash issue: summary, resolve button, latest stack traces and breakdowns. */
@@ -44,7 +47,8 @@ export function CrashIssueDetail({ projectId, issueId }: { projectId: string; is
       {backLink}
       <IssueHeader projectId={projectId} data={detail.data} onStatusChanged={setStatus} />
       <IssueStats data={detail.data} />
-      <LatestReports data={detail.data} />
+      <SourceAndStack projectId={projectId} data={detail.data} />
+      <FixSuggestionPanel projectId={projectId} kind="crash" issueId={issueId} />
       <div className="grid gap-4 lg:grid-cols-3">
         <ValueBreakdown title="App versions" values={detail.data.breakdown.appVersions} />
         <ValueBreakdown title="iOS versions" values={detail.data.breakdown.osVersions} />
@@ -114,7 +118,39 @@ function IssueStats({ data }: { data: Detail }) {
   );
 }
 
-function LatestReports({ data }: { data: Detail }) {
+/**
+ * "Where in your code" (the source of the selected frame, first app frame of
+ * the latest crash by default) above the stack. Clicking an app frame shows its code.
+ */
+function SourceAndStack({ projectId, data }: { projectId: string; data: Detail }) {
+  const latest = data.reports[0];
+  const firstFrame = latest ? firstAppFrameIndex(latest.frames) : null;
+  const [selection, setSelection] = useState<SnippetSelection | null>(
+    latest && firstFrame !== null ? { reportId: latest.id, frame: firstFrame } : null,
+  );
+  return (
+    <>
+      <Card title="Where in your code" subtitle="Click an app frame in the stack to see its code.">
+        {selection ? (
+          <CodeSnippet projectId={projectId} kind="crash" selection={selection} />
+        ) : (
+          <p className="text-sm text-ink-soft">No frame of your app's code with a file and line in this crash yet.</p>
+        )}
+      </Card>
+      <LatestReports data={data} selection={selection} onSelectFrame={setSelection} />
+    </>
+  );
+}
+
+function LatestReports({
+  data,
+  selection,
+  onSelectFrame,
+}: {
+  data: Detail;
+  selection: SnippetSelection | null;
+  onSelectFrame: (selection: SnippetSelection) => void;
+}) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const report = data.reports[selectedIndex];
   if (!report) return <Card title="Stack trace">No crash reports kept for this issue (older ones are removed after the retention period).</Card>;
@@ -144,7 +180,11 @@ function LatestReports({ data }: { data: Detail }) {
       }
     >
       {report.reason && report.reason !== data.issue.subtitle && <p className="mb-3 text-sm text-ink-soft">{report.reason}</p>}
-      <StackTrace report={report} />
+      <StackTrace
+        report={report}
+        onSelectFrame={(frame) => onSelectFrame({ reportId: report.id, frame })}
+        selectedFrame={selection?.reportId === report.id && typeof selection.frame === "number" ? selection.frame : null}
+      />
     </Card>
   );
 }

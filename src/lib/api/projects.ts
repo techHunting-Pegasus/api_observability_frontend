@@ -17,6 +17,16 @@ export function getProjects(signal?: AbortSignal) {
   return apiRequest<Project[]>("/api/v1/projects", { signal });
 }
 
+/** One project with its feature switches (source upload, AI fixes). */
+export function getProject(projectId: string, signal?: AbortSignal) {
+  return apiRequest<Project>(`/api/v1/projects/${encodeURIComponent(projectId)}`, { signal });
+}
+
+/** Turns source upload / AI fix suggestions on or off. */
+export function updateProjectSettings(projectId: string, settings: { sourceUploadEnabled?: boolean; aiFixEnabled?: boolean }) {
+  return apiRequest<Project>(`/api/v1/projects/${encodeURIComponent(projectId)}/settings`, { method: "PATCH", body: settings });
+}
+
 export function createProject(input: CreateProjectInput) {
   return apiRequest<CreateProjectResponse>("/api/v1/projects", { method: "POST", body: input });
 }

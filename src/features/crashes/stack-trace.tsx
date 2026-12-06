@@ -1,6 +1,7 @@
 import { AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { frameLocation, frameTitle, symbolicationNote } from "@/lib/utils/crash-frames";
+import { canShowSource } from "@/lib/utils/source-snippet";
 import type { CrashReport } from "@/types";
 
 /** What the stack view needs; crash and performance reports both have it. */
@@ -9,8 +10,18 @@ type StackSource = Pick<CrashReport, "frames" | "symbolicationStatus" | "missing
 /**
  * The crashed thread's stack, top frame first. App frames are highlighted
  * because that is where the bug usually is; system frames are dimmed.
+ * With `onSelectFrame`, app frames become clickable (to show their source);
+ * without it the stack looks and behaves as before.
  */
-export function StackTrace({ report }: { report: StackSource }) {
+export function StackTrace({
+  report,
+  onSelectFrame,
+  selectedFrame,
+}: {
+  report: StackSource;
+  onSelectFrame?: (index: number) => void;
+  selectedFrame?: number | null;
+}) {
   const note = symbolicationNote(report);
   const frames = report.frames ?? [];
 
@@ -27,8 +38,21 @@ export function StackTrace({ report }: { report: StackSource }) {
         <ol className="divide-y divide-line overflow-hidden rounded-md border border-line font-mono text-xs">
           {frames.map((frame, index) => {
             const location = frameLocation(frame);
+            const clickable = !!onSelectFrame && canShowSource(frame);
             return (
-              <li key={index} className={cn("flex gap-3 px-3 py-2", frame.inApp ? "bg-white" : "bg-canvas/60 text-ink-faint")}>
+              <li
+                key={index}
+                className={cn(
+                  "flex gap-3 px-3 py-2",
+                  frame.inApp ? "bg-white" : "bg-canvas/60 text-ink-faint",
+                  clickable && "cursor-pointer hover:bg-brand-soft/60",
+                  clickable && selectedFrame === index && "bg-brand-soft",
+                )}
+                onClick={clickable ? () => onSelectFrame(index) : undefined}
+                onKeyDown={clickable ? (event) => event.key === "Enter" && onSelectFrame(index) : undefined}
+                tabIndex={clickable ? 0 : undefined}
+                title={clickable ? "Show the source of this frame" : undefined}
+              >
                 <span className="w-6 shrink-0 text-right text-ink-faint">{index}</span>
                 <span className="w-32 shrink-0 truncate" title={frame.imageName ?? undefined}>
                   {frame.imageName ?? "?"}

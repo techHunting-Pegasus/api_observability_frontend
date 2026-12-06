@@ -14,6 +14,10 @@ export interface Project {
   id: string;
   name: string;
   bundleId: string;
+  /** Returned by GET /projects/:id (not the list): accept source from upload-source.sh. */
+  sourceUploadEnabled?: boolean;
+  /** Returned by GET /projects/:id: show "Explain and suggest a fix". */
+  aiFixEnabled?: boolean;
   createdAt: string;
   updatedAt: string;
   members?: Array<{ role: ProjectRole }>;
@@ -190,3 +194,4 @@ export interface DeleteLogsBatchResponse {
 export * from "./analytics";
 export * from "./crashes";
 export * from "./performance";
+export * from "./source";

@@ -9,6 +9,8 @@ import {
   manualUploadCode,
   monitoringUrl,
   performanceConfigCode,
+  sourcePostActionCode,
+  sourceUploadCode,
   type GuideValues,
 } from "./guide-snippets";
 
@@ -59,6 +61,14 @@ describe("setup guide snippets", () => {
     expect(infoPlist(values)).toContain("<string>obs_test_key</string>");
     expect(infoPlist(values)).toContain("<string>https://api.example.com</string>");
     expect(manualUploadCode(values)).toContain("--url https://api.example.com");
+  });
+
+  it("fills the project's URL and key into the manual source upload", () => {
+    const code = sourceUploadCode(values);
+    expect(code).toContain("upload-source.sh");
+    expect(code).toContain("--url https://api.example.com");
+    expect(code).toContain("--api-key obs_test_key");
+    expect(sourcePostActionCode).toContain("upload-source.sh");
   });
 
   it("escapes XML characters so the downloaded plist stays valid", () => {
