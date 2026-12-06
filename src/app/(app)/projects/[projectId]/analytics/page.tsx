@@ -1,27 +1,11 @@
-"use client";
-import { useParams } from "next/navigation";
-import { PageHeader } from "@/components/ui/feedback";
-import { CountriesCard, DevicesCard, PlatformsCard } from "@/features/analytics/breakdowns";
-import { EventsCard } from "@/features/analytics/events-card";
-import { FilterBar } from "@/features/analytics/filter-bar";
-import { OverviewCards } from "@/features/analytics/overview-cards";
-import { TimelineCard } from "@/features/analytics/timeline-card";
+import { AnalyticsView } from "@/features/analytics/analytics-view";
 
+/**
+ * Project analytics page.
+ * Why a server file that only renders a client component: when this page was itself
+ * "use client", the Next.js 15 production build failed to find it in the React client
+ * manifest ("Could not find the module ... page.tsx#default"), so the page crashed.
+ */
 export default function ProjectAnalyticsPage() {
-  const { projectId } = useParams<{ projectId: string }>();
-
-  return (
-    <>
-      <PageHeader title="Analytics" subtitle="Events sent by your app's SDK. Debug events are not counted here." />
-      <FilterBar />
-      <OverviewCards projectId={projectId} />
-      <TimelineCard projectId={projectId} />
-      <div className="mb-5 grid gap-4 lg:grid-cols-3">
-        <PlatformsCard />
-        <CountriesCard projectId={projectId} />
-        <DevicesCard projectId={projectId} />
-      </div>
-      <EventsCard projectId={projectId} />
-    </>
-  );
+  return <AnalyticsView />;
 }
