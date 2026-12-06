@@ -11,6 +11,7 @@ import {
   performanceConfigCode,
   sourcePostActionCode,
   sourceUploadCode,
+  releaseReportCode,
   type GuideValues,
 } from "./guide-snippets";
 
@@ -69,6 +70,13 @@ describe("setup guide snippets", () => {
     expect(code).toContain("--url https://api.example.com");
     expect(code).toContain("--api-key obs_test_key");
     expect(sourcePostActionCode).toContain("upload-source.sh");
+  });
+
+  it("fills the project's URL and key into the manual release report", () => {
+    const code = releaseReportCode(values);
+    expect(code).toContain("report-release.sh");
+    expect(code).toContain("--url https://api.example.com");
+    expect(code).toContain("--api-key obs_test_key");
   });
 
   it("escapes XML characters so the downloaded plist stays valid", () => {

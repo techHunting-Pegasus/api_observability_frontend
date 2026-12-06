@@ -22,8 +22,11 @@ export function getProject(projectId: string, signal?: AbortSignal) {
   return apiRequest<Project>(`/api/v1/projects/${encodeURIComponent(projectId)}`, { signal });
 }
 
-/** Turns source upload / AI fix suggestions on or off. */
-export function updateProjectSettings(projectId: string, settings: { sourceUploadEnabled?: boolean; aiFixEnabled?: boolean }) {
+/** Turns source upload / AI fix suggestions / release author email on or off. */
+export function updateProjectSettings(
+  projectId: string,
+  settings: { sourceUploadEnabled?: boolean; aiFixEnabled?: boolean; releaseAuthorEmailEnabled?: boolean },
+) {
   return apiRequest<Project>(`/api/v1/projects/${encodeURIComponent(projectId)}/settings`, { method: "PATCH", body: settings });
 }
 

@@ -1,5 +1,5 @@
 /** The four tabs of the Docs page. */
-export type GuideTab = "projects" | "logs" | "analytics" | "crashlytics" | "performance" | "source";
+export type GuideTab = "projects" | "logs" | "analytics" | "crashlytics" | "performance" | "source" | "releases";
 
 /**
  * Copy-paste code for the setup guide, filled with the project's own values.
@@ -272,3 +272,12 @@ Button("Test crash") {
     print(value!)   // crashes on purpose; open the app again to send the report
 }
 #endif`;
+
+/** Reports an archive to the Release Monitor by hand (CI, or an archive made before setup). */
+export function releaseReportCode(values: GuideValues): string {
+  return `path/to/ApiobservailtyKitiOS/scripts/report-release.sh \\
+  --url ${values.baseUrl} \\
+  --api-key ${values.apiKey} \\
+  --archive ~/Library/Developer/Xcode/Archives/<date>/MyApp.xcarchive \\
+  --src /path/to/MyApp`;
+}

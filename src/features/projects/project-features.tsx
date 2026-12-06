@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { FileCode2, Sparkles } from "lucide-react";
+import { FileCode2, Rocket, Sparkles } from "lucide-react";
 import { Skeleton } from "@/components/ui/feedback";
 import { useToast } from "@/components/ui/toast";
 import { useAsync } from "@/hooks/use-async";
@@ -9,7 +9,10 @@ import { errorMessage } from "@/lib/api/client";
 import { getProject, updateProjectSettings } from "@/lib/api/projects";
 import type { Project } from "@/types";
 
-type FeatureKey = "sourceUploadEnabled" | "aiFixEnabled";
+type FeatureKey = "sourceUploadEnabled" | "aiFixEnabled" | "releaseAuthorEmailEnabled";
+
+/** Switches that are on until someone turns them off. */
+const ON_BY_DEFAULT: FeatureKey[] = ["aiFixEnabled", "releaseAuthorEmailEnabled"];
 
 const FEATURES: { key: FeatureKey; title: string; description: string; icon: typeof FileCode2 }[] = [
   {
@@ -24,6 +27,13 @@ const FEATURES: { key: FeatureKey; title: string; description: string; icon: typ
     title: "AI fix suggestions",
     description: 'Shows "Explain and suggest a fix" on issue pages (only when the server has an AI key). About 20 redacted lines are sent to the AI.',
     icon: Sparkles,
+  },
+  {
+    key: "releaseAuthorEmailEnabled",
+    title: "Record commit author email on releases",
+    description:
+      "Release Monitor shows the last commit's author name and email for each Archive. Turn off to drop the email (personal data) before it is saved. On by default.",
+    icon: Rocket,
   },
 ];
 
@@ -49,9 +59,9 @@ export function ProjectFeatures({ projectId }: { projectId: string }) {
   return (
     <section className="mt-6 rounded-lg border border-line bg-white">
       <div className="border-b border-line px-4 py-3">
-        <h2 className="text-sm font-semibold">Source code and AI</h2>
+        <h2 className="text-sm font-semibold">Source code, AI and releases</h2>
         <p className="text-xs text-ink-faint">
-          Code snippets next to issues and AI fix suggestions.{" "}
+          Code snippets next to issues, AI fix suggestions and release author email.{" "}
           <Link href={`/docs?project=${projectId}&tab=source`} className="text-brand hover:underline">
             How it works
           </Link>
@@ -67,7 +77,7 @@ export function ProjectFeatures({ projectId }: { projectId: string }) {
             <FeatureRow
               key={feature.key}
               feature={feature}
-              checked={project.data?.[feature.key] ?? feature.key === "aiFixEnabled"}
+              checked={project.data?.[feature.key] ?? ON_BY_DEFAULT.includes(feature.key)}
               disabled={saving !== null || !project.data}
               onChange={(enabled) => void toggle(feature.key, enabled)}
             />
@@ -111,5 +121,9 @@ function FeatureRow({
 }
 
 function pickFeatures(project: Project): Pick<Project, FeatureKey> {
-  return { sourceUploadEnabled: project.sourceUploadEnabled, aiFixEnabled: project.aiFixEnabled };
+  return {
+    sourceUploadEnabled: project.sourceUploadEnabled,
+    aiFixEnabled: project.aiFixEnabled,
+    releaseAuthorEmailEnabled: project.releaseAuthorEmailEnabled,
+  };
 }

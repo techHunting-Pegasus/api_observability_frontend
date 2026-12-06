@@ -2,7 +2,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Activity, BarChart3, BookOpen, Bug, Flame, FolderKanban, Gauge, LogOut, Menu, ScrollText, Settings, X, type LucideIcon } from "lucide-react";
+import { Activity, BarChart3, BookOpen, Bug, Flame, FolderKanban, Gauge, LogOut, Menu, Rocket, ScrollText, Settings, X, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/features/auth/auth-provider";
 import { Skeleton } from "@/components/ui/feedback";
 import { cn } from "@/lib/utils/cn";
@@ -87,6 +87,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         { href: `${projectBase}/analytics`, label: "Analytics", icon: BarChart3, active: pathname.startsWith(`${projectBase}/analytics`) },
         { href: `${projectBase}/crashes`, label: "Crashes", icon: Flame, active: pathname.startsWith(`${projectBase}/crashes`) },
         { href: `${projectBase}/performance`, label: "Performance", icon: Gauge, active: pathname.startsWith(`${projectBase}/performance`) },
+        { href: `${projectBase}/releases`, label: "Releases", icon: Rocket, active: pathname.startsWith(`${projectBase}/releases`) },
         { href: `${projectBase}/debug`, label: "Debug view", icon: Bug, active: pathname.startsWith(`${projectBase}/debug`) },
         { href: `${projectBase}/settings`, label: "Settings", icon: Settings, active: pathname.startsWith(`${projectBase}/settings`) },
       ]

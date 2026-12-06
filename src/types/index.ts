@@ -18,6 +18,8 @@ export interface Project {
   sourceUploadEnabled?: boolean;
   /** Returned by GET /projects/:id: show "Explain and suggest a fix". */
   aiFixEnabled?: boolean;
+  /** Returned by GET /projects/:id: keep the commit author's email on releases. */
+  releaseAuthorEmailEnabled?: boolean;
   createdAt: string;
   updatedAt: string;
   members?: Array<{ role: ProjectRole }>;
@@ -195,3 +197,4 @@ export * from "./analytics";
 export * from "./crashes";
 export * from "./performance";
 export * from "./source";
+export * from "./releases";
