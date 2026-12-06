@@ -2,7 +2,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Activity, BarChart3, BookOpen, Bug, Flame, FolderKanban, Gauge, LogOut, Menu, Rocket, ScrollText, Settings, X, type LucideIcon } from "lucide-react";
+import { Activity, BarChart3, BookOpen, Bug, Flame, FolderKanban, Gauge, LogOut, Menu, MonitorPlay, Rocket, ScrollText, Settings, X, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/features/auth/auth-provider";
 import { Skeleton } from "@/components/ui/feedback";
 import { cn } from "@/lib/utils/cn";
@@ -95,7 +95,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const nav = (
     <nav className="flex-1 space-y-1 px-3 py-4" aria-label="Main">
-      <NavLink item={{ href: "/dashboard", label: "Projects", icon: FolderKanban, active: !projectBase }} />
+      <NavLink item={{ href: "/dashboard", label: "Projects", icon: FolderKanban, active: pathname.startsWith("/dashboard") || projectBase !== null }} />
+      {/* Standalone tool, not tied to a project: everything runs in the browser. */}
+      <NavLink item={{ href: "/player", label: "Player Analyzer", icon: MonitorPlay, active: pathname.startsWith("/player") }} />
       {projectLinks.length > 0 && (
         <>
           <p className="px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-wide text-ink-faint">This project</p>
