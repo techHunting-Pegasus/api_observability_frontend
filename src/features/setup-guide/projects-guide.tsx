@@ -47,6 +47,10 @@ export function ProjectsGuide({ values }: { values: GuideValues }) {
             (used for readable crashes, see the Crashlytics tab).
           </li>
         </ul>
+        <Callout>
+          Using an AI coding agent (Claude Code, Codex, Cursor)? In project Settings click <b>Download
+          APIObservability-AI-Setup.md</b> and give it to the agent: it does every step on this page for you.
+        </Callout>
         <Callout tone="warning">
           The key can only <b>send</b> data; it cannot read anything, so it is safe inside the app. Do not commit it to a
           public repository.

@@ -21,6 +21,7 @@ import {
 } from "@/lib/api/projects";
 import { useAuth } from "@/features/auth/auth-provider";
 import { DsymList } from "@/features/crashes/dsym-list";
+import { AiSetupGuideSection } from "@/features/projects/ai-setup-guide-section";
 import { DownloadPlistButton } from "@/features/projects/download-plist-button";
 import { ProjectFeatures } from "@/features/projects/project-features";
 import { formatDate } from "@/lib/utils/format";
@@ -329,6 +330,9 @@ export default function ProjectSettingsPage() {
           )}
         </section>
       )}
+
+      {/* Same roles as "View API key", because the file can contain the key. */}
+      {canViewApiKey && <AiSetupGuideSection projectId={projectId} />}
 
       <ProjectFeatures projectId={projectId} />
 

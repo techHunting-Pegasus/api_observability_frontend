@@ -81,6 +81,12 @@ npm run build
 - The backend URL in the Docs and the plist is `NEXT_PUBLIC_SDK_BASE_URL`, default `https://api-observability-backend.onrender.com`. It is separate from `NEXT_PUBLIC_API_BASE_URL` (what the dashboard itself calls), so a dashboard run against a local backend still gives apps the production URL.
 - Code: `src/features/setup-guide/`. All Swift/plist text lives in `guide-snippets.ts` (tested in `guide-snippets.test.ts`) so it is easy to update when the SDK API changes.
 
+## AI agent setup guide
+- Project **Settings → AI agent setup guide** (owners and app managers) downloads `APIObservability-AI-Setup.md`. A developer gives it to Claude Code, Codex, Cursor or any coding agent with the prompt shown under the button, and the agent adds the SDK end to end: Swift package, `APIObservability-Info.plist` (git-ignored), an `ObservabilitySetup.swift` that reads the key from that plist, URLSession wrapping, screens, dSYM Run Script, source upload post-action, then verification checks and a final report.
+- "Include API key" (on by default) fills in the real key; untick it for a copy with `YOUR_PROJECT_API_KEY`, and the agent asks for the key instead.
+- Built in the browser by `buildAiIntegrationGuide()` in `src/features/setup-guide/ai-integration-guide.ts` from the same snippets as the Docs page (tested in `ai-integration-guide.test.ts`). No backend endpoint. The file also states the current "Upload source code at archive" switch. Bump `AI_GUIDE_VERSION` when its structure changes.
+- The guide points agents at the SDK package `https://github.com/techHunting-Pegasus/ApiobservailtyKitiOS`, branch `main` (needs the SDK's `Package.swift`). A developer without access to that repo gives the agent a local SDK folder instead.
+
 ## Notes
 - Sirf JWT use hota hai; `X-API-Key` dashboard me kabhi nahi.
 - Koi bhi 401 (authenticated) → session clear → `/login`.

@@ -8,9 +8,9 @@ import { getProjectApiKey } from "@/lib/api/projects";
 import { SDK_BASE_URL } from "@/lib/config";
 import { INFO_PLIST_FILE_NAME, infoPlist } from "@/features/setup-guide/guide-snippets";
 
-/** Saves text as a file in the browser's Downloads folder. */
-function saveTextFile(fileName: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: "application/xml" }));
+/** Saves text as a file in the browser's Downloads folder. Shared with the AI setup guide download. */
+export function saveTextFile(fileName: string, text: string, mimeType = "application/xml") {
+  const url = URL.createObjectURL(new Blob([text], { type: mimeType }));
   const link = document.createElement("a");
   link.href = url;
   link.download = fileName;
