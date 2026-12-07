@@ -66,6 +66,7 @@ npm run build
 - Code: `src/features/releases/`, `src/app/(app)/projects/[projectId]/releases/`, API calls in `src/lib/api/releases.ts`, types in `src/types/releases.ts`, Docs → Releases in `src/features/setup-guide/releases-guide.tsx`.
 
 ## Player Analyzer (stream debugger)
+- **Public too**: `/player-analyzer` works without login (button in the top-right of the login page). Same component as the in-app `/player`; safe to be public because it never calls our backend.
 - **Player Analyzer** in the sidebar (next to Projects, not inside a project): paste an HLS (`.m3u8`), DASH (`.mpd`) or MP4 URL and press **Play**. **DRM** tab adds license URL, certificate URL (FairPlay), optional license headers, and the FairPlay request format (raw SPC / `spc=` form / JSON).
 - On open it checks this browser: name/engine, MSE, native HLS, EME, Widevine / FairPlay / PlayReady / ClearKey, and key codecs. Before each play it runs pre-checks (mixed content, DRM not available in this browser, unknown format). Player errors get a plain-English "Why:" line (CORS, HTTP status, wrong DRM for this browser, FairPlay certificate/license problems).
 - Console: level/category filters, search, auto-scroll; export as **JSON**, **TXT** or **HAR** (network requests). Live metrics: startup time, rebuffers, bitrate, resolution, bandwidth estimate, quality switches, dropped frames.
