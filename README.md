@@ -37,6 +37,7 @@ npm run build
 - **API health** (top): requests, error rate, p95 latency, no-response count for 1h / 24h / 7d, each vs the previous period; requests-over-time chart; endpoints with most errors / slowest. One call: `GET .../logs/summary`.
 - **Request logs**: server-side search (URL, request ID, user ID, email), status chips (2xx / 4xx / 5xx / no response), "Slow (≥ 1s)", newest/oldest sort, **Load more** (`GET .../logs/page`, 50 per page).
 - Clicking an endpoint filters the logs to it. Range and filters live in the URL, so a filtered view can be shared and survives refresh.
+- **Navigation between project tabs**: `src/app/(app)/projects/[projectId]/loading.tsx` shows a skeleton the moment a sidebar tab is clicked (project pages are dynamic routes, so opening one waits for the server). Filter, search and sub-tab changes only rewrite the query string with `replaceQueryInPlace` (`src/lib/utils/url.ts`, native `history.replaceState`), never `router.replace`: a server round trip for a filter could override a sidebar click made while it was pending, which made tabs look dead until a reload.
 - Bulk delete uses one request (`POST .../logs/delete-batch`, max 100).
 
 ## Crashes page

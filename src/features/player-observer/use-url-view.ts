@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useMemo } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { replaceQueryInPlace } from "@/lib/utils/url";
 
 /**
  * Keeps a view's filters in the page URL, so a filtered view survives a
@@ -8,7 +9,6 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
  * helpers from lib/utils/player-observer.
  */
 export function useUrlView<T>(read: (params: URLSearchParams) => T, write: (view: T) => string) {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const paramsKey = searchParams.toString();
@@ -19,10 +19,9 @@ export function useUrlView<T>(read: (params: URLSearchParams) => T, write: (view
 
   const setView = useCallback(
     (next: T) => {
-      const query = write(next);
-      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+      replaceQueryInPlace(pathname, write(next));
     },
-    [router, pathname, write],
+    [pathname, write],
   );
 
   return [view, setView] as const;

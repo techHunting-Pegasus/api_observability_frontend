@@ -1,8 +1,9 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useDebounced } from "@/hooks/use-debounced";
 import { readViewState, writeViewState } from "@/lib/utils/logs-health";
+import { replaceQueryInPlace } from "@/lib/utils/url";
 import type { LogsPageFilters, SummaryRange } from "@/types";
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -13,7 +14,6 @@ const SEARCH_DEBOUNCE_MS = 300;
  * debounced: the URL (and the request) only change after typing pauses.
  */
 export function useLogsViewState() {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const paramsKey = searchParams.toString();
@@ -23,10 +23,9 @@ export function useLogsViewState() {
 
   const update = useCallback(
     (nextRange: SummaryRange, nextFilters: LogsPageFilters) => {
-      const query = writeViewState(nextRange, nextFilters);
-      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+      replaceQueryInPlace(pathname, writeViewState(nextRange, nextFilters));
     },
-    [router, pathname],
+    [pathname],
   );
 
   const setRange = useCallback((next: SummaryRange) => update(next, filters), [update, filters]);
