@@ -65,6 +65,18 @@ npm run build
 - Data comes from the SDK's `scripts/report-release.sh`, which the dSYM Run Script phase runs on every Archive. Settings → "Record commit author email on releases" (on by default) drops the email on the server.
 - Code: `src/features/releases/`, `src/app/(app)/projects/[projectId]/releases/`, API calls in `src/lib/api/releases.ts`, types in `src/types/releases.ts`, Docs → Releases in `src/features/setup-guide/releases-guide.tsx`.
 
+## Player Observer page (video playbacks per user)
+- Sidebar **Player Observer** inside a project (`/projects/:id/player`). Not the same as the top-level **Player Analyzer** (browser stream debugger, `features/player`).
+- **Users list**: search box (user ID, device ID, content ID or title; debounced, sent to the server), time range (24 hours, 7 days, 30 days), status (worst colour of the user) and guest / logged-in filters, 50 users per page. A guest is shown as `Guest · 3F2A…E01` (device ID). Each row: device and app, playback count, a green / yellow / red health bar, last played. The row's left edge takes the user's worst colour.
+- **Totals and top problems** (extra E1): playbacks, users, % player errors, % long buffering, the 5 most common readable errors and the 5 contents with the most problems (a content links to a search for it).
+- **One user** (`/projects/:id/player/users/:userKey`): playbacks newest first with content, safe URL, screen, start and watch time, startup time, buffering (count, total, longest) and the readable error title. "Load more" uses the backend cursor.
+- **Playback panel** (click a row): header facts, a red **error card** (title, what it means, what to check, then every raw value with a Copy button), the **timeline** of key events (the error red, the longest buffer of a yellow playback yellow), and **Related API calls** links (extra E2) that open Logs searched by the user ID or content ID.
+- Colours are decided by the backend (5 s single buffer / 15 s total, env settings). Every dot also has a text label for colour-blind users. All filters live in the URL, so a filtered view can be shared.
+- Docs → **Player Observer** tab: the two optional SDK lines (`setUserId`, `setPlayerContent`).
+- **Delete** (project owner only, like deleting logs; the backend refuses others and the dialog shows its message): **Delete playback** at the bottom of the playback panel, and **Delete all playbacks of this user** on the user page (all time ranges; afterwards it goes back to the users list). Both ask for confirmation first (`player-delete-dialogs.tsx`, the same `ConfirmDialog` as logs).
+- **Retention**: the backend deletes playbacks older than 10 days every night (`PLAYER_RETENTION_DAYS`).
+- Code: `src/features/player-observer/`, routes `src/app/(app)/projects/[projectId]/player/`, API calls `src/lib/api/player-observer.ts`, types `src/types/player-observer.ts`, pure helpers and their tests `src/lib/utils/player-observer(.test).ts`.
+
 ## Player Analyzer (stream debugger)
 - **Public too**: `/player-analyzer` works without login (button in the top-right of the login page). Same component as the in-app `/player`; safe to be public because it never calls our backend.
 - **Player Analyzer** in the sidebar (next to Projects, not inside a project): paste an HLS (`.m3u8`), DASH (`.mpd`) or MP4 URL and press **Play**. **DRM** tab adds license URL, certificate URL (FairPlay), optional license headers, and the FairPlay request format (raw SPC / `spc=` form / JSON).

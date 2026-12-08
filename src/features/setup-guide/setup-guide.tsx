@@ -10,6 +10,7 @@ import { CrashesGuide } from "./crashes-guide";
 import { API_KEY_PLACEHOLDER, type GuideTab, type GuideValues } from "./guide-snippets";
 import { LogsGuide } from "./logs-guide";
 import { PerformanceGuide } from "./performance-guide";
+import { PlayerGuide } from "./player-guide";
 import { ProjectsGuide } from "./projects-guide";
 import { ReleasesGuide } from "./releases-guide";
 import { SourceGuide } from "./source-guide";
@@ -22,6 +23,7 @@ const TABS: { value: GuideTab; label: string }[] = [
   { value: "performance", label: "Performance" },
   { value: "source", label: "Source & AI" },
   { value: "releases", label: "Releases" },
+  { value: "player", label: "Player Observer" },
 ];
 
 /** Reads ?tab= so a link can open one section directly. Unknown values fall back to Projects. */
@@ -76,6 +78,7 @@ export function SetupGuide() {
         {tab === "performance" && <PerformanceGuide values={values} projectId={projectId} />}
         {tab === "source" && <SourceGuide values={values} projectId={projectId} />}
         {tab === "releases" && <ReleasesGuide values={values} projectId={projectId} />}
+        {tab === "player" && <PlayerGuide values={values} projectId={projectId} />}
       </Card>
     </div>
   );

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  playerObserverCode,
   analyticsFullConfigCode,
   analyticsUrl,
   appStartCode,
@@ -77,6 +78,13 @@ describe("setup guide snippets", () => {
     expect(code).toContain("report-release.sh");
     expect(code).toContain("--url https://api.example.com");
     expect(code).toContain("--api-key obs_test_key");
+  });
+
+  it("shows the Player Observer lines with the SDK's API names", () => {
+    const code = playerObserverCode(values);
+    expect(code).toContain(`APIAnalyticsConfiguration(apiKey: "${values.apiKey}")`);
+    expect(code).toContain('APIAnalytics.shared.setUserId("user_8841")');
+    expect(code).toContain('APIAnalytics.shared.setPlayerContent(player, id: "movie_123", title: "Big Buck Bunny")');
   });
 
   it("escapes XML characters so the downloaded plist stays valid", () => {

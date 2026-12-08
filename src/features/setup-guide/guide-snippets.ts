@@ -1,5 +1,5 @@
 /** The four tabs of the Docs page. */
-export type GuideTab = "projects" | "logs" | "analytics" | "crashlytics" | "performance" | "source" | "releases";
+export type GuideTab = "projects" | "logs" | "analytics" | "crashlytics" | "performance" | "source" | "releases" | "player";
 
 /**
  * Copy-paste code for the setup guide, filled with the project's own values.
@@ -203,6 +203,19 @@ export function performanceConfigCode(values: GuideValues): string {
 configuration.performanceProfiling = true
 #endif
 APIAnalytics.shared.start(configuration: configuration)`;
+}
+
+/** Player Observer: the two optional lines (every AVPlayer is tracked without them). */
+export function playerObserverCode(values: GuideValues): string {
+  return `// On by default with analytics. Set autoTrackPlayers: false to turn it off.
+APIAnalytics.shared.start(configuration: APIAnalyticsConfiguration(apiKey: "${values.apiKey}"))
+
+// Optional 1: when the user logs in (nil on logout = guest, shown by device ID)
+APIAnalytics.shared.setUserId("user_8841")
+
+// Optional 2: a readable name for a playback (else the URL is shown)
+let player = AVPlayer(url: videoURL)
+APIAnalytics.shared.setPlayerContent(player, id: "movie_123", title: "Big Buck Bunny")`;
 }
 
 export const INFO_PLIST_FILE_NAME = "APIObservability-Info.plist";
