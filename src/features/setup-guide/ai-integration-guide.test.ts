@@ -5,6 +5,7 @@ import {
   aiRunScriptCode,
   buildAiIntegrationGuide,
   observabilitySetupCode,
+  playerAnalyticsCode,
   testEventCurl,
   type AiGuideInput,
 } from "./ai-integration-guide";
@@ -119,7 +120,80 @@ describe("AI integration guide", () => {
   });
 
   it("starts the SDK on the main actor, as APIAnalytics.start requires", () => {
-    expect(observabilitySetupCode).toContain("@MainActor\n    static func start()");
+    expect(observabilitySetupCode).toContain("@MainActor\n    static func start(user: ObservabilityUser?)");
+    expect(observabilitySetupCode).toContain("@MainActor\n    static func setUser(_ user: ObservabilityUser?)");
+  });
+
+  it("sends the logged-in user's id, email, login type and device id with the API logs", () => {
+    for (const parameter of ["appUserId: user?.id", "appUserEmail: user?.email", "logintype: user?.loginType", "deviceId:"]) {
+      expect(observabilitySetupCode).toContain(parameter);
+    }
+    // monitoringURL stays as it was.
+    expect(observabilitySetupCode).toContain('monitoringURL: config.baseURL.appendingPathComponent("api/v1/monitoring/logs")');
+  });
+
+  it("commits the plist instead of git-ignoring it", () => {
+    const guide = buildAiIntegrationGuide(input);
+    expect(guide).toContain("do **not** add it to `.gitignore`");
+    expect(guide).not.toContain("git rm --cached");
+    expect(guide).toContain("git check-ignore APIObservability-Info.plist");
+  });
+
+  it("asks for a full project review and complete, crash-free work", () => {
+    expect(AI_GUIDE_PROMPT).toContain("review this whole iOS project");
+    expect(AI_GUIDE_PROMPT).toContain("without missing any screen or event");
+    expect(AI_GUIDE_PROMPT).toContain("crash");
+    const guide = buildAiIntegrationGuide(input);
+    expect(guide).toContain("the app must never crash, slow down or lag");
+    expect(guide).toContain("build an **inventory**");
+  });
+
+  it("makes the agent wire the user into this app's own create, update, save, restore and clear flow", () => {
+    const guide = buildAiIntegrationGuide(input);
+    for (const step of ["**created**", "**updated**", "**saved**", "**restored**", "**cleared**"]) {
+      expect(guide).toContain(step);
+    }
+    expect(guide).toContain("must follow this app's own user flow from Task 0");
+    expect(guide).toContain("the user-flow map");
+  });
+
+  it("covers screens, login, payments, purchases and the player", () => {
+    const guide = buildAiIntegrationGuide(input);
+    for (const event of [
+      "login_success",
+      "signup_failed",
+      "logout",
+      "paywall_viewed",
+      "purchase_success",
+      "purchase_cancelled",
+      "restore_success",
+      "subscription_renewed",
+      "payment_failed",
+      "player_audio_changed",
+      "player_subtitle_changed",
+      "player_quality_changed",
+    ]) {
+      expect(guide).toContain(`\`${event}`);
+    }
+    expect(guide).toContain("Storefront.current");
+    expect(guide).toContain(playerAnalyticsCode);
+  });
+
+  it("reads manifest details off the main thread with valid event names", () => {
+    expect(playerAnalyticsCode).toContain("Task.detached(priority: .utility)");
+    expect(playerAnalyticsCode).not.toMatch(/try!|fatalError/);
+    expect(playerAnalyticsCode).toContain('logEvent("player_manifest_loaded"');
+  });
+
+  it("uses only event names the SDK accepts", () => {
+    const guide = buildAiIntegrationGuide(input);
+    const names = [...guide.matchAll(/`((?:login|signup|otp|logout|paywall|product|purchase|restore|subscription|payment|player)[a-z_]*)`/g)].map(
+      (match) => match[1],
+    );
+    expect(names.length).toBeGreaterThan(20);
+    for (const name of names) {
+      expect(name).toMatch(/^[A-Za-z][A-Za-z0-9_]{0,39}$/);
+    }
   });
 
   it("never fails the build from the Run Script", () => {
