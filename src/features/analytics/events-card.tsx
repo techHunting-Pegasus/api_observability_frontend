@@ -7,11 +7,12 @@ import { EmptyState, ErrorState, Skeleton } from "@/components/ui/feedback";
 import { Input, Select } from "@/components/ui/form";
 import { useAsync } from "@/hooks/use-async";
 import { getEvents } from "@/lib/api/analytics";
+import { sortEventsByLatest } from "@/lib/utils/analytics-sort";
 import { cn } from "@/lib/utils/cn";
 import { formatCount, formatDateTime, relativeTime } from "@/lib/utils/format";
 import type { EventType } from "@/types";
 import { useAnalyticsFilters } from "./filters-context";
-import { SortSelect, toSortParams, type SortKey } from "./sort-select";
+import { EVENT_SORT_OPTIONS, SortSelect, toSortParams, type EventSortKey } from "./sort-select";
 
 const PAGE_SIZE = 50;
 
@@ -27,16 +28,20 @@ export function TypeBadge({ type }: { type: EventType }) {
 
 export function EventsCard({ projectId }: { projectId: string }) {
   const { filters, refreshKey } = useAnalyticsFilters();
-  const [sort, setSort] = useState<SortKey>("count:desc");
+  // Latest first by default: people open this list to see what the app sent most recently.
+  const [sort, setSort] = useState<EventSortKey>("lastSeen:desc");
+  const latestFirst = sort === "lastSeen:desc";
   const [query, setQuery] = useState("");
   const [type, setType] = useState<EventType | "all">("all");
   const [visible, setVisible] = useState(PAGE_SIZE);
-  const events = useAsync((signal) => getEvents(projectId, filters, toSortParams(sort), signal), [projectId, filters, sort, refreshKey]);
+  const events = useAsync((signal) => getEvents(projectId, filters, toSortParams(latestFirst ? "count:desc" : sort), signal), [projectId, filters, sort, refreshKey]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return (events.data ?? []).filter((e) => (type === "all" || e.type === type) && (!q || e.name.toLowerCase().includes(q)));
-  }, [events.data, query, type]);
+    const matching = (events.data ?? []).filter((e) => (type === "all" || e.type === type) && (!q || e.name.toLowerCase().includes(q)));
+    // The backend cannot sort by "last seen", so "Latest first" is applied here on the full list.
+    return latestFirst ? sortEventsByLatest(matching) : matching;
+  }, [events.data, query, type, latestFirst]);
 
   const base = `/projects/${encodeURIComponent(projectId)}/analytics/events`;
   const searching = query.trim() !== "" || type !== "all";
@@ -45,7 +50,7 @@ export function EventsCard({ projectId }: { projectId: string }) {
     <Card
       title="Events"
       subtitle={events.data ? `${searching ? `${filtered.length} of ` : ""}${events.data.length} events` : undefined}
-      actions={<SortSelect value={sort} onChange={(v) => { setSort(v); setVisible(PAGE_SIZE); }} label="Sort events" />}
+      actions={<SortSelect value={sort} options={EVENT_SORT_OPTIONS} onChange={(v) => { setSort(v); setVisible(PAGE_SIZE); }} label="Sort events" />}
       bodyClassName="p-0"
     >
       <div className="flex flex-wrap items-center gap-2 border-b border-line p-3" role="search">
