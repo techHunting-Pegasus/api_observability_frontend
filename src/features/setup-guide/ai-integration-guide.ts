@@ -3,7 +3,6 @@ import {
   analyticsUrl,
   crashTestCode,
   customSessionCode,
-  gitignoreLine,
   INFO_PLIST_FILE_NAME,
   infoPlist,
   monitoringUrl,
@@ -21,7 +20,7 @@ import {
  */
 
 /** Bump when the structure of the file changes, so a report can say which version an agent followed. */
-export const AI_GUIDE_VERSION = 1;
+export const AI_GUIDE_VERSION = 2;
 
 export const AI_GUIDE_FILE_NAME = "APIObservability-AI-Setup.md";
 
@@ -29,7 +28,11 @@ export const AI_GUIDE_FILE_NAME = "APIObservability-AI-Setup.md";
 export const SDK_REPOSITORY_URL = "https://github.com/techHunting-Pegasus/ApiobservailtyKitiOS";
 
 /** The one line a developer pastes into their agent together with the file. */
-export const AI_GUIDE_PROMPT = `Read ${AI_GUIDE_FILE_NAME} completely, then implement every task in it in this iOS project and finish with the report it asks for.`;
+export const AI_GUIDE_PROMPT =
+  `Read ${AI_GUIDE_FILE_NAME} completely. Before you change anything, review this whole iOS project properly: every screen, ` +
+  "login, signup and logout, payments and in-app purchases, the video player, and how the logged-in user's data is parsed and stored. " +
+  "Then implement every task in the file fully and working, without missing any screen or event. Never add anything that can crash, " +
+  "slow down or lag the app. Finish with the report the file asks for.";
 
 /** Everything the guide needs: the project's values plus the current Settings switches. */
 export interface AiGuideInput extends GuideValues {
@@ -68,39 +71,46 @@ SDK_SCRIPT="\${BUILD_DIR%/Build/*}/SourcePackages/checkouts/ApiobservailtyKitiOS
 exit 0`;
 
 /**
- * Swift file the agent adds to the app. The key is read from the git-ignored
- * plist at runtime, so it is never hard-coded in source control.
+ * Swift file the agent adds to the app. The key is read from APIObservability-Info.plist
+ * at runtime, so it is never hard-coded in Swift. The logged-in user's id, email and login
+ * type go into APIObservabilityConfiguration, so every API log shows who made the call.
  */
 export const observabilitySetupCode = `import Foundation
+import UIKit
 import APIObservabilityKit
 
-/// Starts APIObservabilityKit: API request logs, analytics, crash reports and performance.
-/// The API key and server URL come from APIObservability-Info.plist (git-ignored),
-/// so the key is never written in Swift code.
+/// The logged-in user, sent with every API log. Fill it from the app's own user model.
+struct ObservabilityUser: Equatable {
+    let id: String
+    let email: String?
+    /// How the user signed in, e.g. "email", "google", "apple", "otp", "guest".
+    let loginType: String?
+}
+
+/// Starts APIObservabilityKit: API request logs, analytics, crash reports, performance and player.
+/// The API key and server URL come from APIObservability-Info.plist, never from Swift code.
 enum ObservabilitySetup {
+    @MainActor private static var currentUser: ObservabilityUser?
+
+    #if DEBUG
+    private static let isDebugBuild = true
+    #else
+    private static let isDebugBuild = false
+    #endif
+
     /// Call once, as early as possible during app launch, on the main thread
     /// (App.init and AppDelegate already are). APIAnalytics.start is main-actor isolated.
+    /// Pass the user who is already logged in (from the app's saved session), or nil for a guest.
     @MainActor
-    static func start() {
+    static func start(user: ObservabilityUser?) {
         guard let config = readConfig() else {
             // A missing or incomplete plist must never crash the app: monitoring is skipped.
             print("APIObservability: APIObservability-Info.plist missing or incomplete, SDK not started")
             return
         }
-
-        #if DEBUG
-        let isDebugBuild = true
-        #else
-        let isDebugBuild = false
-        #endif
-
-        APIObservability.shared.start(
-            configuration: APIObservabilityConfiguration(
-                monitoringURL: config.baseURL.appendingPathComponent("api/v1/monitoring/logs"),
-                apikey: config.apiKey,
-                logToConsole: isDebugBuild
-            )
-        )
+        currentUser = user
+        APIObservability.shared.start(configuration: logsConfiguration(config, user: user))
+        APIAnalytics.shared.setUserId(user?.id)
 
         var analytics = APIAnalyticsConfiguration(
             apiKey: config.apiKey,
@@ -110,6 +120,34 @@ enum ObservabilitySetup {
         analytics.debug = isDebugBuild                 // Debug builds show up live in the dashboard's Debug view
         analytics.performanceProfiling = isDebugBuild  // never in App Store builds
         APIAnalytics.shared.start(configuration: analytics)
+    }
+
+    /// Call after login and signup succeed, after logout (nil), and when the user's email changes.
+    /// The API log part keeps its user until it is restarted, so it is restarted here.
+    /// Logs already captured are kept and still uploaded. Does nothing if the user is unchanged.
+    @MainActor
+    static func setUser(_ user: ObservabilityUser?) {
+        guard user != currentUser, let config = readConfig() else { return }
+        currentUser = user
+        APIAnalytics.shared.setUserId(user?.id)
+        APIObservability.shared.stop()
+        APIObservability.shared.start(configuration: logsConfiguration(config, user: user))
+    }
+
+    @MainActor
+    private static func logsConfiguration(
+        _ config: (apiKey: String, baseURL: URL),
+        user: ObservabilityUser?
+    ) -> APIObservabilityConfiguration {
+        APIObservabilityConfiguration(
+            monitoringURL: config.baseURL.appendingPathComponent("api/v1/monitoring/logs"),
+            apikey: config.apiKey,
+            appUserId: user?.id,
+            appUserEmail: user?.email,
+            logintype: user?.loginType,
+            deviceId: UIDevice.current.identifierForVendor?.uuidString,
+            logToConsole: isDebugBuild
+        )
     }
 
     /// Reads API_KEY and BASE_URL from the plist. Returns nil when the file or a value is missing.
@@ -125,9 +163,60 @@ enum ObservabilitySetup {
     }
 }`;
 
+/**
+ * Swift file for the player. Audio, subtitle and quality options come from the stream's
+ * manifest through AVFoundation, which loads it anyway, so there is no extra download.
+ */
+export const playerAnalyticsCode = `import AVFoundation
+import APIObservabilityKit
+
+/// Sends the stream's audio, subtitle and video quality options (read from the HLS manifest)
+/// as one analytics event. Runs off the main thread, skips anything that fails,
+/// and never changes the player.
+enum PlayerAnalytics {
+
+    /// Call once for every new AVPlayerItem (after creating it, or after replaceCurrentItem).
+    static func logManifestDetails(for item: AVPlayerItem, contentId: String?) {
+        guard let asset = item.asset as? AVURLAsset else { return }
+        Task.detached(priority: .utility) {
+            var parameters: [String: Any] = ["content_id": contentId ?? "unknown"]
+            if let audio = try? await asset.loadMediaSelectionGroup(for: .audible) {
+                parameters["audio_tracks"] = PlayerAnalytics.listText(audio.options.map { $0.displayName })
+                parameters["audio_track_count"] = audio.options.count
+            }
+            if let subtitles = try? await asset.loadMediaSelectionGroup(for: .legible) {
+                parameters["subtitle_tracks"] = PlayerAnalytics.listText(subtitles.options.map { $0.displayName })
+                parameters["subtitle_count"] = subtitles.options.count
+            }
+            if let variants = try? await asset.load(.variants) {
+                parameters["video_qualities"] = PlayerAnalytics.listText(variants.map(PlayerAnalytics.qualityText))
+                parameters["quality_count"] = variants.count
+            }
+            APIAnalytics.shared.logEvent("player_manifest_loaded", parameters: parameters)
+        }
+    }
+
+    /// Text like "1080p 5000kbps" for one variant. Missing parts are left out.
+    static func qualityText(_ variant: AVAssetVariant) -> String {
+        var parts: [String] = []
+        if let size = variant.videoAttributes?.presentationSize, size.height > 0 {
+            parts.append("\\(Int(size.height))p")
+        }
+        if let bitRate = variant.peakBitRate ?? variant.averageBitRate {
+            parts.append("\\(Int(bitRate / 1000))kbps")
+        }
+        return parts.isEmpty ? "audio only" : parts.joined(separator: " ")
+    }
+
+    /// Event values are single strings, so lists are joined and kept short.
+    static func listText(_ names: [String]) -> String {
+        String(names.joined(separator: ", ").prefix(500))
+    }
+}`;
+
 function headerSection(input: AiGuideInput): string {
   const keyLine = hasRealKey(input)
-    ? "filled in below (keep it out of git, see the rules)"
+    ? "filled in below (it lives in the plist, which is committed with the app)"
     : `not included. Ask the human for it, or for the ${INFO_PLIST_FILE_NAME} they downloaded from project Settings`;
   return `# APIObservability iOS SDK: setup guide for AI coding agents
 
@@ -145,24 +234,31 @@ function headerSection(input: AiGuideInput): string {
 | SDK package | \`${SDK_REPOSITORY_URL}\` (branch \`main\`) |
 | Generated | ${input.generatedAt.toISOString().slice(0, 10)} · guide version ${AI_GUIDE_VERSION} |
 
-What the app gets: every API request logged (with sensitive headers masked), Firebase-style analytics, crash reports with
-file:line, performance monitoring (memory, CPU, hangs, leaks), source snippets and AI fix suggestions on issues, and every
-Archive listed in the Release Monitor.`;
+What the app gets: every API request logged with the logged-in user's id and email (sensitive headers masked), analytics for
+every screen, login, signup, payment, purchase and video player action, crash reports with file:line, performance monitoring
+(memory, CPU, hangs, leaks), source snippets and AI fix suggestions on issues, and every Archive listed in the Release Monitor.`;
 }
 
 function rulesSection(): string {
   return `## Rules for the agent (follow all of them)
 
+**Most important: the app must never crash, slow down or lag because of this work, and monitoring must keep working.**
+- No force unwraps (\`!\`), \`try!\` or \`fatalError\` in anything you add (the only exception is the \`#if DEBUG\` test crash button in Task 6). If a value is missing, skip the event and carry on.
+- Never block the main thread: no waiting, no synchronous network or disk work. The SDK already sends everything in the background.
+- Never call an SDK method in a tight loop or per video frame. Log an event once per user action or state change.
+- An analytics call must never change what the app does: same navigation, same requests, same player and purchase behaviour.
+
 1. **Additive changes only.** Never delete, rename or rewrite existing code, targets, schemes, build phases or build settings except the ones this file names.
 2. Do **not** change signing, team, bundle ID, version numbers or the deployment target. If the app target's iOS deployment target is **below 17.6**, stop and ask the human.
-3. The API key goes **only** in \`${INFO_PLIST_FILE_NAME}\`, and that file goes in \`.gitignore\`. Never write the key in Swift, xcconfig, scripts or commit messages. This guide file may hold the key too: if it is inside the repository, add \`${AI_GUIDE_FILE_NAME}\` to \`.gitignore\` as well.
-4. Keep the SDK's default masking of sensitive headers and body keys (authorization, cookie, password, token, ...). Never turn it off.
+3. The API key goes **only** in \`${INFO_PLIST_FILE_NAME}\`, which is committed with the app (do **not** add it to \`.gitignore\`). Never write the key in Swift, xcconfig or scripts.
+4. Keep the SDK's default masking of sensitive headers and body keys (authorization, cookie, password, token, ...). Never turn it off. Never put passwords, OTPs, tokens, card numbers, CVV, receipts or signed transactions in any event.
 5. Test-only code (the test crash button) must be inside \`#if DEBUG\`.
 6. Only add the build scripts this file gives you. **Security check:** before your first build, look at every Run Script phase and Build Rule of the app target. If one downloads and runs remote code (for example \`curl ... | sh\`, or \`sh -c "\${SOME_VARIABLE}"\` with a long encoded build setting), **do not build**. Stop and warn the human.
 7. Ask the human only for what Task 0 says may be missing. Everything else is in this file.
 8. If a build fails twice with the same error, stop and report the error instead of trying random changes.
 9. If the project is generated by **Tuist** or **XcodeGen**, make every project change in its manifest (\`Project.swift\` / \`project.yml\`), not in \`project.pbxproj\`.
-10. Before editing \`project.pbxproj\`, copy it to \`project.pbxproj.backup\`. After each edit run \`plutil -lint\` on it and \`xcodebuild -list\` on the project. Delete the backup at the end if both pass.`;
+10. Before editing \`project.pbxproj\`, copy it to \`project.pbxproj.backup\`. After each edit run \`plutil -lint\` on it and \`xcodebuild -list\` on the project. Delete the backup at the end if both pass.
+11. **Complete, not partial.** Every screen, every login/signup/logout path, every payment and purchase path and every player action you found in Task 0 must be covered. Do not stop at examples or "main" screens.`;
 }
 
 function discoverSection(input: AiGuideInput): string {
@@ -171,13 +267,26 @@ function discoverSection(input: AiGuideInput): string {
     : `\n- **API key:** this file has no key. Ask the human for the project API key (dashboard → project → Settings → View API key), or for the \`${INFO_PLIST_FILE_NAME}\` file they downloaded there.`;
   return `## Task 0: Look at the project first (no changes yet)
 
-Find and write down:
+Review the whole project before you change anything, and write down:
 - The \`.xcworkspace\` (if any) and \`.xcodeproj\`, and the **app target** whose bundle ID is \`${oneLine(input.bundleId)}\`.
 - The app entry point: a SwiftUI \`@main\` struct conforming to \`App\`, or a UIKit \`AppDelegate\`. An Objective-C AppDelegate is fine too (see Task 3).
 - How dependencies are managed: Swift Package Manager, CocoaPods, Carthage, Tuist or XcodeGen.
 - Every place that creates its own \`URLSessionConfiguration\` / \`URLSession(configuration:)\`, and any Alamofire \`Session(configuration:)\` or Moya provider.
 - Other crash reporters (Firebase Crashlytics, Sentry). They can stay; the SDK works next to them.
 - \`git status\`. If there are uncommitted changes, tell the human before you start, so your changes are easy to review.${keyTask}
+
+Then build an **inventory** (you need it for Tasks 3 and 5 and the final report):
+- **Screens:** every SwiftUI view and UIKit view controller the user can reach (tabs, pushed screens, sheets, full-screen covers, onboarding).
+- **User flow (every app does this differently, so trace it in the code, do not assume):** the type(s) that hold the logged-in user, and every place where that user is
+  - **created** (signup / first login response parsed into the model),
+  - **updated** (profile edit, email change, token refresh or "get profile" call that returns new user data, account merge, guest upgraded to a real account),
+  - **saved** (Keychain, UserDefaults, a file, Core Data / SwiftData, a session manager, a shared store),
+  - **restored** at launch (and whether that is instant or needs an async call),
+  - **cleared** (logout, account deletion, token expiry, forced sign-out).
+  For each one write the file and function. Find where the user's **id**, **email** and **login method** come from (field names, nested objects, or a separate call).
+- **Login, signup and logout:** every path (email/password, OTP, Google, Apple, Facebook, guest, auto-login, token expiry) and where each one succeeds or fails.
+- **Payments and purchases:** StoreKit 2 (\`Product\`, \`Transaction\`), StoreKit 1 (\`SKPaymentQueue\`), RevenueCat or similar, and any web or gateway payment (Razorpay, Stripe, PayU, ...). Note every paywall, product list, buy, restore, and \`Transaction.updates\` listener.
+- **Video player:** every \`AVPlayer\` / \`AVQueuePlayer\` / \`AVPlayerViewController\` or custom player, and the app's own audio, subtitle and quality menus.
 
 Then run the security check from rule 6.`;
 }
@@ -207,11 +316,7 @@ Create \`${INFO_PLIST_FILE_NAME}\` next to the app's \`Info.plist\` with exactly
 ${fence("xml", infoPlist(plistValues))}
 ${replaceNote}
 1. Add the file to the **app target** so it is copied into the app bundle (Copy Bundle Resources). It is **not** the app's Info.plist: never set it as \`INFOPLIST_FILE\`.
-2. Add it to \`.gitignore\` (create the file if needed):
-
-${fence("gitignore", gitignoreLine)}
-
-3. If it is already tracked by git, run \`git rm --cached\` on it so the key leaves the index but the file stays on disk.
+2. Commit it with the app. If a \`.gitignore\` line ignores \`${INFO_PLIST_FILE_NAME}\`, remove that one line so the file is tracked.
 
 Both the app (Task 3) and the build scripts (Tasks 6 and 8) read the key and server URL from this file.`;
 }
@@ -223,12 +328,22 @@ Add a new Swift file \`ObservabilitySetup.swift\` to the app target:
 
 ${fence("swift", observabilitySetupCode)}
 
-Call \`ObservabilitySetup.start()\` **once**, as early as possible:
+Call \`ObservabilitySetup.start(user:)\` **once**, as early as possible:
 - **SwiftUI:** in the \`init()\` of the \`@main\` App struct (add an \`init()\` if there is none; keep everything already in it).
 - **UIKit:** first line of \`application(_:didFinishLaunchingWithOptions:)\` in the AppDelegate.
-- **Objective-C AppDelegate:** add \`@objc final class ObservabilityBridge: NSObject { @MainActor @objc static func start() { ObservabilitySetup.start() } }\` to the Swift file, then call \`[ObservabilityBridge start];\` (import the generated \`<Module>-Swift.h\`).
+- **Objective-C AppDelegate:** add an \`@objc final class ObservabilityBridge: NSObject\` with \`@MainActor @objc\` static methods that build an \`ObservabilityUser\` from plain strings and call \`start(user:)\` / \`setUser(_:)\`, then call them from Objective-C (import the generated \`<Module>-Swift.h\`).
 
 Call it before any networking code creates a URLSession. It must not run more than once.
+
+**The user's identity is mandatory, and it must follow this app's own user flow from Task 0.**
+\`start(user:)\` and \`setUser(_:)\` above are only the two calls that send the user. Where to call them comes from your Task 0 user-flow map, not from this file:
+- **One place is best.** If the app has one central spot that every created, updated, restored and cleared user passes through (a session manager, a user store, a \`currentUser\` property with \`didSet\`, a publisher), call \`setUser\` there once, so no path can be missed.
+- **Otherwise** call \`setUser\` at every created, updated and cleared point on your map, right after the app has parsed **and saved** the user, so the SDK always gets the same user the app keeps.
+- **At launch:** pass the restored user to \`start(user:)\` only if the app can read it instantly, the same way it already does. If restoring is async, pass \`nil\` and call \`setUser\` when the restore finishes. Never add a new wait to app launch.
+- **Cleared** (logout, deletion, expiry): \`setUser(nil)\`.
+- Build \`ObservabilityUser\` with a small helper that maps the app's own user type (for example \`ObservabilityUser(appUser:)\`), using its real field names. Never use placeholders. If the email or login method is not in the model, use the value the app already has at that point (login screen, auth response), or \`nil\` if it truly has none, and say so in the report.
+- \`loginType\` is a short lowercase word for the method: \`email\`, \`otp\`, \`google\`, \`apple\`, \`facebook\`, \`guest\`.
+- Call \`setUser\` on the main thread (\`await MainActor.run { ... }\` or \`DispatchQueue.main.async\` from a background callback).
 
 The endpoints used are \`${monitoringUrl(input)}\` (API logs) and \`${analyticsUrl(input)}\` (analytics, crashes, performance).`;
 }
@@ -247,13 +362,84 @@ ${fence("swift", customSessionCode)}
 }
 
 function analyticsSection(): string {
-  return `## Task 5: Analytics
+  return `## Task 5: Analytics (every screen, login, payment, purchase and player event)
 
 Already on after Task 3: \`app_open\`, sessions and UIKit screen views are tracked automatically.
+Send custom events with \`APIAnalytics.shared.logEvent("name", parameters: [...])\`. Event and parameter names: letters, digits
+and \`_\`, start with a letter, max 40 characters. Values: \`String\`, \`Int\`, \`Double\`, \`Bool\` only (convert \`Decimal\` with
+\`NSDecimalNumber(decimal: value).doubleValue\`). Skip a parameter whose value is missing; never send placeholders.
+Add the screen name where the user did the action as \`screen\` when it is easy to know.
 
-- **SwiftUI screens:** add \`.trackScreen("Screen Name")\` to the root view of each main screen (tab roots, navigation destinations). Use short human names like \`"Home"\`, \`"Product Detail"\`.
-- **Custom events:** do **not** invent events. Instead, at the end, list 3–5 suggested events (name + parameters) for the human, e.g. \`APIAnalytics.shared.logEvent("add_to_cart", parameters: ["product_id": id])\`. Event names: letters, digits and \`_\`, max 40 characters.
-- **Handled errors** (optional, only where errors are already caught): \`APIAnalytics.shared.logError(error, context: "checkout")\`.`;
+### 5a. Screens
+- **SwiftUI:** add \`.trackScreen("Screen Name")\` to the root view of **every** screen in your Task 0 inventory (tabs, pushed screens, sheets, full-screen covers). Use short human names like \`"Home"\`, \`"Product Detail"\`.
+- **UIKit:** tracked automatically. Check that no screen in the inventory is left without a name.
+
+### 5b. Login, signup and logout
+| Event | When | Parameters |
+|---|---|---|
+| \`login_started\` | user taps login / starts a login method | \`method\` |
+| \`login_success\` | login succeeded (right after \`setUser\`) | \`method\`, \`is_new_user\` if known |
+| \`login_failed\` | login failed | \`method\`, \`error_code\`, \`error_reason\` (short, no personal data) |
+| \`signup_started\` / \`signup_success\` / \`signup_failed\` | same for signup | same as login |
+| \`otp_requested\` / \`otp_verified\` / \`otp_failed\` | only if the app uses OTP | \`method\` (never the OTP itself) |
+| \`logout\` | user logs out, or the session expires | \`reason\`: \`user\`, \`expired\` or \`deleted\` |
+
+\`method\` is the same word as \`loginType\` in Task 3.
+
+### 5c. Payments and purchases
+Log every step of every in-app purchase, subscription and other payment path from your inventory.
+
+| Event | When |
+|---|---|
+| \`paywall_viewed\` | a paywall, plan list or store screen is shown (\`products_shown\`: product IDs joined with commas) |
+| \`product_selected\` | the user picks a product or plan |
+| \`purchase_started\` | the purchase sheet / payment flow is opened |
+| \`purchase_success\` | purchase verified and finished (\`Transaction\` verified, or the gateway confirmed) |
+| \`purchase_failed\` | error (\`error_code\`, \`error_reason\`) |
+| \`purchase_cancelled\` | the user cancelled (\`userCancelled\`, gateway cancel) |
+| \`purchase_pending\` | Ask to Buy or deferred / pending payment |
+| \`restore_started\` / \`restore_success\` / \`restore_failed\` | restore purchases (\`restored_count\` on success) |
+| \`subscription_renewed\` / \`subscription_changed\` / \`subscription_expired\` / \`subscription_refunded\` | seen in \`Transaction.updates\`, or the app's subscription status check |
+| \`payment_started\` / \`payment_success\` / \`payment_failed\` / \`payment_cancelled\` | non-App-Store payments (Razorpay, Stripe, ...), with \`gateway\` and \`order_id\` |
+
+Parameters (send all that the code can read; StoreKit 2 names in brackets):
+- \`product_id\` (\`product.id\`), \`product_name\` (\`displayName\`), \`product_type\` (\`consumable\`, \`non_consumable\`, \`auto_renewable\`, \`non_renewing\`)
+- \`price\` (\`product.price\` as Double), \`price_display\` (\`displayPrice\`), \`currency\` (\`priceFormatStyle.currencyCode\`)
+- \`storefront\` App Store country (\`await Storefront.current?.countryCode\`, StoreKit 1: \`SKPaymentQueue.default().storefront?.countryCode\`), \`storefront_id\`
+- \`subscription_period\` (e.g. \`1_month\`), \`subscription_group\`, \`is_trial\`, \`offer_type\` (\`introductory\`, \`promotional\`, \`code\`), \`offer_id\`
+- \`quantity\`, \`transaction_id\`, \`original_transaction_id\`, \`environment\` (\`sandbox\` / \`production\`), \`payment_method_type\` (\`apple_pay\`, \`card\`, \`upi\`, \`wallet\`: the type only)
+- \`error_code\`, \`error_reason\` on failures, \`screen\` where it started
+
+Never send card numbers, CVV, expiry, bank details, receipts, signed JWS transactions, billing names or addresses.
+Read \`Storefront.current\` inside the purchase's existing async code, never by blocking.
+
+### 5d. Video player
+The SDK tracks every \`AVPlayer\` automatically on the **Player** page: start, first frame, play, pause, seek, buffering, stalls,
+errors, end and exits. Do this as well:
+1. **Name every playback:** after the app sets a player item, call \`APIAnalytics.shared.setPlayerContent(player, id: contentId, title: title)\`, and again after \`replaceCurrentItem(with:)\`.
+2. **Manifest details:** add \`PlayerAnalytics.swift\` below to the app target, and call \`PlayerAnalytics.logManifestDetails(for: item, contentId: contentId)\` once for every new item. It sends \`player_manifest_loaded\` with the audio tracks, subtitles and video qualities from the HLS manifest.
+3. **Changes and actions:** log these where the app's own code does them (button actions, menu selections, observers it already has):
+
+| Event | Parameters |
+|---|---|
+| \`player_play\`, \`player_pause\`, \`player_resume\`, \`player_complete\`, \`player_exit\` | \`content_id\`, \`position_sec\` |
+| \`player_seek\` | \`content_id\`, \`from_sec\`, \`to_sec\` |
+| \`player_error\` | \`content_id\`, \`error_code\`, \`error_reason\` |
+| \`player_audio_changed\` | \`content_id\`, \`from\`, \`to\` (track names) |
+| \`player_subtitle_changed\` | \`content_id\`, \`from\`, \`to\` (\`off\` when turned off) |
+| \`player_quality_changed\` | \`content_id\`, \`from\`, \`to\`, \`mode\` (\`manual\` from the app's menu, \`auto\` from adaptive streaming), \`bitrate_kbps\` |
+| \`player_speed_changed\` | \`content_id\`, \`rate\` |
+| \`player_pip_started\` / \`player_pip_stopped\`, \`player_airplay_started\` / \`player_airplay_stopped\`, \`player_fullscreen\` | \`content_id\` (only if the app has these) |
+
+- If the system player UI picks audio or subtitles (\`AVPlayerViewController\`), observe \`AVPlayerItem.mediaSelectionDidChangeNotification\` and read \`item.currentMediaSelection.selectedMediaOption(in: group)\`.
+- For \`auto\` quality changes, observe \`AVPlayerItem.newAccessLogEntryNotification\` and log only when \`accessLog()?.events.last?.indicatedBitrate\` really changes.
+- Remove every observer you add when the player screen closes (\`removeObserver\`, or keep the token and release it). Keep only weak references to the player.
+- \`position_sec\`: \`player.currentTime().seconds\`, skipped when it is not finite.
+
+${fence("swift", playerAnalyticsCode)}
+
+### 5e. Handled errors
+Where the app already catches errors (network, parsing, purchase, player), also call \`APIAnalytics.shared.logError(error, context: "checkout")\`.`;
 }
 
 function crashesSection(input: AiGuideInput): string {
@@ -356,28 +542,33 @@ function verifySection(input: AiGuideInput): string {
 
 1. Run the security check from rule 6 again on the final project.
 2. Build for the simulator: \`xcodebuild -scheme <Scheme> -destination 'generic/platform=iOS Simulator' build\` (add \`-workspace\` or \`-project\`). It must succeed with no new warnings from your changes.
-3. Check: \`${INFO_PLIST_FILE_NAME}\` is in the app target's resources, is listed in \`.gitignore\`, and \`git status\` does not show it as a new file to commit.
-4. Check: the API key does not appear in any tracked file: \`git grep -n "<first 12 characters of the key>"\` prints nothing.
+3. Check: \`${INFO_PLIST_FILE_NAME}\` is in the app target's resources and is **not** ignored: \`git check-ignore ${INFO_PLIST_FILE_NAME}\` prints nothing.
+4. Check: the API key appears in no Swift, xcconfig or script file: \`git grep -n "<first 12 characters of the key>" -- '*.swift' '*.xcconfig' '*.sh'\` prints nothing.
 5. Check the key and server with one test event. Expect \`HTTP 202\` and \`"inserted":1\` in the output:
 
 ${fence("sh", testEventCurl(analyticsUrl(input), keyForCurl))}
 
    401 means the key does not belong to this server. The free server may sleep: if the first call times out, wait 60 seconds and retry once.
 6. After the build, \`~/Library/Logs/APIObservability/dsym-upload.log\` exists and shows an upload (or "already uploaded").
+7. Coverage: compare your Task 0 inventory with your changes. Every screen has tracking, every login/signup/logout path calls \`setUser\` and logs its events, every payment and purchase path logs every step, and every player logs its events. Fix any gap before the report.
+8. Safety: search your added code for \`!\`, \`try!\`, \`fatalError\` and synchronous waits (outside the \`#if DEBUG\` crash button). There must be none.
 
 ## Task 11: Steps for the human (print these in your report)
 
 1. Run the app on a simulator or device and make one API call. Within ~10 seconds it appears under **Logs**, and \`app_open\` under **Analytics → Debug view**.
-2. Stop the Xcode debugger, open the app from the home screen, tap **Test crash**, then open the app again. The crash appears under **Crashes** with file and line.
-3. Project → **Settings → Debug symbols** lists the build's dSYMs.
-4. Product → **Archive**: the build appears on the **Releases** page.
+2. Log in. The next API calls under **Logs** show your user id, email and login type, and \`login_success\` appears in the Debug view. Log out and check \`logout\`.
+3. Play a video: it appears on the **Player** page, and \`player_manifest_loaded\` shows the audio, subtitle and quality lists. Change audio, subtitles and quality, and check those events.
+4. Make a sandbox purchase (and cancel one): the \`purchase_*\` events show the product, price, currency and storefront.
+5. Stop the Xcode debugger, open the app from the home screen, tap **Test crash**, then open the app again. The crash appears under **Crashes** with file and line.
+6. Project → **Settings → Debug symbols** lists the build's dSYMs.
+7. Product → **Archive**: the build appears on the **Releases** page.
 
 ## Final report (your last message)
 
 - Files added and changed (one line each, with why).
 - Results of every check in Task 10.
 - What the human still has to do (Task 11, plus turning on source upload if it is off).
-- Suggested custom analytics events (Task 5).
+- The Task 0 inventory, and for each item what you added: the user-flow map (created / updated / saved / restored / cleared, each with file and function) and where \`setUser\` / \`start(user:)\` is called for each, every screen name, and every event with the file and function that sends it.
 - Anything you skipped, and why.`;
 }
 
@@ -391,7 +582,8 @@ function troubleshootingSection(): string {
 | Crash shows only addresses | No dSYM for that build: check Task 6 steps 1 to 4 and \`dsym-upload.log\`. |
 | Run Script: "Sandbox: bash deny" | \`ENABLE_USER_SCRIPT_SANDBOXING\` is still \`YES\` for the app target. |
 | Run Script: "run-dsym-upload not found" | The package is local or its folder name differs: point \`SDK_SCRIPT\` at \`<SDK folder>/scripts/run-dsym-upload\`. |
-| Nothing at all arrives | \`ObservabilitySetup.start()\` is not called, or the plist is not in the app bundle (the console prints "plist missing"). |`;
+| Logs have no user id or email | \`ObservabilitySetup.setUser\` is not called after that login path, or the user model's fields are empty (Task 3). |
+| Nothing at all arrives | \`ObservabilitySetup.start(user:)\` is not called, or the plist is not in the app bundle (the console prints "plist missing"). |`;
 }
 
 /** Builds the full Markdown file. Same input always gives the same text. */

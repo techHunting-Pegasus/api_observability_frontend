@@ -84,8 +84,8 @@ export function AiSetupGuideSection({ projectId }: { projectId: string }) {
       </div>
       {includeApiKey && (
         <p className="border-t border-line px-4 py-2 text-xs text-ink-faint">
-          The file contains the API key. The agent keeps it only in APIObservability-Info.plist and adds that file to
-          .gitignore; don&apos;t commit the guide itself.
+          The file contains the API key. The agent puts it only in APIObservability-Info.plist, which is committed with
+          the app.
         </p>
       )}
     </section>
