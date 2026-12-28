@@ -23,7 +23,7 @@ export interface SortParams {
 }
 
 const base = (projectId: string) => `/api/v1/analytics/projects/${encodeURIComponent(projectId)}`;
-const filterQuery = (f: AnalyticsFilters) => ({ from: f.from, to: f.to, platform: f.platform });
+const filterQuery = (f: AnalyticsFilters) => ({ from: f.from, to: f.to, platform: f.platform, userKey: f.userKey });
 
 export function getOverview(projectId: string, filters: AnalyticsFilters, signal?: AbortSignal) {
   return apiRequest<AnalyticsOverview>(`${base(projectId)}/overview${buildQuery(filterQuery(filters))}`, { signal });
@@ -125,20 +125,24 @@ function toDebugEvent(raw: Raw): DebugEvent | null {
   };
 }
 
-export async function getDebugDevices(projectId: string, signal?: AbortSignal): Promise<DebugDevice[]> {
-  const payload = await apiRequest<unknown>(`${base(projectId)}/debug/devices`, { signal });
+export async function getDebugDevices(projectId: string, userKey: string | undefined, signal?: AbortSignal): Promise<DebugDevice[]> {
+  const payload = await apiRequest<unknown>(`${base(projectId)}/debug/devices${buildQuery({ userKey })}`, { signal });
   return toList(payload, ["devices", "data"]).map(toDevice).filter((d): d is DebugDevice => d !== null);
 }
 
 /** Newest first. Pass `after` (the last seq you have) to get only newer events. */
-export async function getDebugEvents(projectId: string, device: string, after?: number | null, signal?: AbortSignal): Promise<DebugEvent[]> {
-  const payload = await apiRequest<unknown>(`${base(projectId)}/debug/events${buildQuery({ device, after })}`, { signal });
+export async function getDebugEvents(
+  projectId: string,
+  params: { userKey?: string; device: string; after?: number | null },
+  signal?: AbortSignal,
+): Promise<DebugEvent[]> {
+  const payload = await apiRequest<unknown>(`${base(projectId)}/debug/events${buildQuery(params)}`, { signal });
   return toList(payload, ["events", "rows", "data"])
     .map(toDebugEvent)
     .filter((e): e is DebugEvent => e !== null)
     .sort((a, b) => b.seq - a.seq);
 }
 
-export function clearDebugEvents(projectId: string, device: string) {
-  return apiRequest<unknown>(`${base(projectId)}/debug/events${buildQuery({ device })}`, { method: "DELETE" });
+export function clearDebugEvents(projectId: string, params: { userKey?: string; device: string }) {
+  return apiRequest<unknown>(`${base(projectId)}/debug/events${buildQuery(params)}`, { method: "DELETE" });
 }

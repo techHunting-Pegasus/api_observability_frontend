@@ -1,8 +1,6 @@
 "use client";
 import { useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ArrowLeft, Clapperboard, Trash2 } from "lucide-react";
+import { Clapperboard, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/feedback";
 import { Select } from "@/components/ui/form";
@@ -22,15 +20,10 @@ export function PlayerUserPlaybacks({ projectId, userKey }: { projectId: string;
   const [openId, setOpenId] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deleteUserOpen, setDeleteUserOpen] = useState(false);
-  const router = useRouter();
-  const usersListHref = `/projects/${projectId}/player`;
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href={usersListHref} className="inline-flex items-center gap-1 text-sm text-ink-soft hover:text-ink">
-          <ArrowLeft className="h-4 w-4" /> All users
-        </Link>
+      <div className="flex justify-end">
         <Button variant="danger" size="sm" onClick={() => setDeleteUserOpen(true)}>
           <Trash2 className="h-3.5 w-3.5" /> Delete all playbacks of this user
         </Button>
@@ -96,7 +89,10 @@ export function PlayerUserPlaybacks({ projectId, userKey }: { projectId: string;
         userKey={userKey}
         open={deleteUserOpen}
         onClose={() => setDeleteUserOpen(false)}
-        onDeleted={() => router.push(usersListHref)}
+        onDeleted={() => {
+          setDeleteUserOpen(false);
+          pages.reload();
+        }}
       />
     </div>
   );

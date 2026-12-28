@@ -13,7 +13,7 @@ export function AnalyticsView() {
 
   return (
     <>
-      <PageHeader title="Analytics" subtitle="Events sent by your app's SDK. Debug events are not counted here." />
+      <PageHeader title="Analytics" subtitle="Events sent by your app's SDK. Events sent by the app itself in debug mode are not counted here." />
       <FilterBar />
       <OverviewCards projectId={projectId} />
       <TimelineCard projectId={projectId} />

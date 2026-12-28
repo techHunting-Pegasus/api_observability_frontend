@@ -199,3 +199,4 @@ export * from "./performance";
 export * from "./source";
 export * from "./releases";
 export * from "./player-observer";
+export * from "./user-logs";

@@ -1,6 +1,6 @@
 import {
   analyticsFullConfigCode,
-  debugToggleCode,
+  flushCode,
   logEventCode,
   swiftUIScreenCode,
   uikitScreenCode,
@@ -49,16 +49,18 @@ export function AnalyticsGuide({ values }: { values: GuideValues }) {
         <CodeBlock label="Swift" code={uikitScreenCode} />
       </GuideStep>
 
-      <GuideStep number={4} title="Test with the live Debug view">
+      <GuideStep number={4} title="Watch events live (Debug toggle)">
         <p>
-          With <Mono>debug: true</Mono> every event is sent at once and appears live under <b>Debug view</b>, named by{" "}
-          <Mono>debugDeviceName</Mono>.
+          Events are sent every 30 seconds. To see them within a second, open the user in the dashboard →{" "}
+          <b>Debug view</b> → switch <b>Debug</b> on. No code is needed, and the events are still counted in Analytics.
+          The app must be open; it learns about the switch with its next log line.
         </p>
         <Callout tone="warning">
-          Debug events are <b>not counted</b> on the Analytics page. If Analytics shows 0 while Debug view shows events,
-          you are in debug mode. Use <Mono>debug: true</Mono> only in DEBUG builds (as in step 5).
+          Do not set <Mono>debug: true</Mono> in the configuration for this. Events sent that way show in the Debug view
+          but are <b>not counted</b> in Analytics.
         </Callout>
-        <CodeBlock label="Swift" code={debugToggleCode} />
+        <p>To upload waiting events at once, for example before logout:</p>
+        <CodeBlock label="Swift" code={flushCode} />
       </GuideStep>
 
       <GuideStep number={5} title="All options">

@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/card";
 import { ErrorState, Skeleton } from "@/components/ui/feedback";
 import { Segmented } from "@/components/ui/segmented";
 import { useAsync } from "@/hooks/use-async";
+import { useUserScope } from "@/hooks/use-user-scope";
 import { getLogsSummary } from "@/lib/api/logs";
 import { RANGE_LABELS, SUMMARY_RANGES } from "@/lib/utils/logs-health";
 import type { SummaryRange } from "@/types";
@@ -27,7 +28,8 @@ interface Props {
  * One summary request feeds all three, and a failure here never blocks the log list.
  */
 export function HealthSection({ projectId, range, onRangeChange, refreshKey, onSearch }: Props) {
-  const summary = useAsync((signal) => getLogsSummary(projectId, range, signal), [projectId, range, refreshKey]);
+  const { userKey } = useUserScope();
+  const summary = useAsync((signal) => getLogsSummary(projectId, userKey, range, signal), [projectId, userKey, range, refreshKey]);
   const [sortKey, setSortKey] = useState<EndpointSortKey>("errors");
   const data = summary.data;
 

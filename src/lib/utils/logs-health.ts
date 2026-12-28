@@ -22,13 +22,14 @@ export const STATUS_FILTER_LABELS: Record<LogStatusFilter, string> = {
 export const DEFAULT_FILTERS: LogsPageFilters = { status: null, slowOnly: false, query: "", order: "newest" };
 
 /** Query string for GET .../logs/page. Only non-default values are sent. */
-export function buildLogsPageQuery(filters: LogsPageFilters, cursor: string | null): string {
+export function buildLogsPageQuery(filters: LogsPageFilters, cursor: string | null, userKey?: string): string {
   const params = new URLSearchParams({ limit: String(PAGE_SIZE) });
   if (filters.status) params.set("status", filters.status);
   if (filters.slowOnly) params.set("minDurationMs", String(SLOW_REQUEST_MS));
   if (filters.query.trim()) params.set("q", filters.query.trim());
   if (filters.order !== "newest") params.set("order", filters.order);
   if (cursor) params.set("cursor", cursor);
+  if (userKey) params.set("userKey", userKey);
   return params.toString();
 }
 

@@ -14,6 +14,7 @@ import { PlayerGuide } from "./player-guide";
 import { ProjectsGuide } from "./projects-guide";
 import { ReleasesGuide } from "./releases-guide";
 import { SourceGuide } from "./source-guide";
+import { UserLogsGuide } from "./user-logs-guide";
 
 const TABS: { value: GuideTab; label: string }[] = [
   { value: "projects", label: "Projects" },
@@ -24,6 +25,7 @@ const TABS: { value: GuideTab; label: string }[] = [
   { value: "source", label: "Source & AI" },
   { value: "releases", label: "Releases" },
   { value: "player", label: "Player Observer" },
+  { value: "userlogs", label: "User logs" },
 ];
 
 /** Reads ?tab= so a link can open one section directly. Unknown values fall back to Projects. */
@@ -79,6 +81,7 @@ export function SetupGuide() {
         {tab === "source" && <SourceGuide values={values} projectId={projectId} />}
         {tab === "releases" && <ReleasesGuide values={values} projectId={projectId} />}
         {tab === "player" && <PlayerGuide values={values} projectId={projectId} />}
+        {tab === "userlogs" && <UserLogsGuide projectId={projectId} />}
       </Card>
     </div>
   );

@@ -7,15 +7,15 @@ const crashesBase = (projectId: string) => `/api/v1/crashes/projects/${encodeURI
 /** Paged crash issues, most recently seen first. Server-side paging keeps the page light. */
 export function getCrashIssues(
   projectId: string,
-  params: { status?: CrashIssueStatus; page: number; limit: number },
+  params: { userKey?: string; status?: CrashIssueStatus; page: number; limit: number },
   signal?: AbortSignal,
 ) {
   return apiRequest<CrashIssuePage>(`${crashesBase(projectId)}/issues${buildQuery(params)}`, { signal });
 }
 
-/** One issue with its latest reports (stack traces) and breakdowns. */
-export function getCrashIssue(projectId: string, issueId: string, signal?: AbortSignal) {
-  return apiRequest<CrashIssueDetail>(`${crashesBase(projectId)}/issues/${encodeURIComponent(issueId)}`, { signal });
+/** One issue with its latest reports (stack traces) and breakdowns; only one user's when `userKey` is given. */
+export function getCrashIssue(projectId: string, issueId: string, userKey: string | undefined, signal?: AbortSignal) {
+  return apiRequest<CrashIssueDetail>(`${crashesBase(projectId)}/issues/${encodeURIComponent(issueId)}${buildQuery({ userKey })}`, { signal });
 }
 
 /** Resolve or reopen an issue. */

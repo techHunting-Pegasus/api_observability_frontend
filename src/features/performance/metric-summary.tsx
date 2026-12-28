@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { Card } from "@/components/ui/card";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/feedback";
 import { useAsync } from "@/hooks/use-async";
+import { useUserScope } from "@/hooks/use-user-scope";
 import { getPerformanceSummary } from "@/lib/api/performance";
 import { formatCount } from "@/lib/utils/format";
 import { formatMetric, rangeToDates, type PerformanceRange } from "@/lib/utils/performance-format";
@@ -20,7 +21,11 @@ const METRIC_TITLE: Record<PerformanceMetric, string> = {
 export function MetricSummary({ projectId, metric, range }: { projectId: string; metric: PerformanceMetric; range: PerformanceRange }) {
   // The range is turned into dates once per change, so the request does not repeat on every render.
   const dates = useMemo(() => rangeToDates(range), [range]);
-  const summary = useAsync((signal) => getPerformanceSummary(projectId, { metric, ...dates }, signal), [projectId, metric, dates]);
+  const { userKey } = useUserScope();
+  const summary = useAsync(
+    (signal) => getPerformanceSummary(projectId, { userKey, metric, ...dates }, signal),
+    [projectId, userKey, metric, dates],
+  );
 
   if (summary.error && !summary.data) {
     return <ErrorState error={summary.error} title="Unable to load the chart" description="The performance summary could not be loaded." onRetry={summary.reload} />;

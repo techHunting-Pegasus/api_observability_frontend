@@ -46,7 +46,7 @@ export function LogsGuide({ values }: { values: GuideValues }) {
             <Mono>ignoredHosts</Mono> / <Mono>includedHosts</Mono>: exact host names to skip, or the only ones to capture.
           </li>
           <li>
-            <Mono>appUserId</Mono>, <Mono>appUserEmail</Mono>: let you search logs by user in the dashboard.
+            <Mono>appUserId</Mono>, <Mono>appUserEmail</Mono>: the user already logged in at launch (Projects tab, step 6).
           </li>
           <li>
             <Mono>log…</Mono> flags only change the Xcode console; <Mono>upload…</Mono> flags change what is sent.
@@ -57,7 +57,7 @@ export function LogsGuide({ values }: { values: GuideValues }) {
       <GuideStep number={5} title="Before release">
         <p>
           Set <Mono>logToConsole: false</Mono> so request bodies are not printed into device logs. Then make one request
-          and check it appears under <b>Logs</b> with the masked values.
+          open the user in the dashboard, and check it appears under <b>Logs</b> with the masked values.
         </p>
       </GuideStep>
     </ol>

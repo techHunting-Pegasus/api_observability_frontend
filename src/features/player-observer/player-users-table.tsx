@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { userPath } from "@/hooks/use-user-scope";
 import { cn } from "@/lib/utils/cn";
 import { relativeTime } from "@/lib/utils/format";
 import { userLabel, writePlaybacksView } from "@/lib/utils/player-observer";
@@ -26,7 +27,7 @@ export function PlayerUsersTable({ projectId, users, range, dimmed }: { projectI
               {/* The colour edge sits on the first cell: borders on <tr> do not render in every browser. */}
               <td className={cn("max-w-xs border-l-4 px-4 py-3", ROW_EDGE[user.worstStatus])}>
                 <Link
-                  href={`/projects/${projectId}/player/users/${encodeURIComponent(user.userKey)}${query ? `?${query}` : ""}`}
+                  href={`${userPath(projectId, user.userKey)}/player${query ? `?${query}` : ""}`}
                   className="flex items-center gap-2 font-medium text-ink hover:underline"
                   title={user.userKey}
                 >

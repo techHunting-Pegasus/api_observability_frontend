@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useUserScope } from "@/hooks/use-user-scope";
 import { toApiError, type ApiError } from "@/lib/api/client";
 import { getLogsPage } from "@/lib/api/logs";
 import type { ApiRequestLog, LogsPageFilters } from "@/types";
@@ -21,11 +22,12 @@ export interface LogsPageState {
 }
 
 /**
- * Loads a project's logs page by page with server-side filters.
+ * Loads the logs of the user in the URL page by page with server-side filters.
  * Changing a filter starts again from page 1 and aborts any request still
  * running, so a slow old answer can never overwrite a newer one.
  */
 export function useLogsPage(projectId: string, filters: LogsPageFilters, refreshKey: number): LogsPageState {
+  const { userKey } = useUserScope();
   const [logs, setLogs] = useState<ApiRequestLog[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -43,7 +45,7 @@ export function useLogsPage(projectId: string, filters: LogsPageFilters, refresh
     setError(null);
     setLoadMoreError(null);
 
-    getLogsPage(projectId, filters, null, controller.signal)
+    getLogsPage(projectId, userKey, filters, null, controller.signal)
       .then((page) => {
         if (controller.signal.aborted) return;
         setLogs(page.items);
@@ -57,7 +59,7 @@ export function useLogsPage(projectId: string, filters: LogsPageFilters, refresh
       });
 
     return () => controller.abort();
-  }, [projectId, filters, refreshKey, nonce]);
+  }, [projectId, userKey, filters, refreshKey, nonce]);
 
   // Abort a pending "Load more" when the page unmounts.
   useEffect(() => () => moreController.current?.abort(), []);
@@ -69,7 +71,7 @@ export function useLogsPage(projectId: string, filters: LogsPageFilters, refresh
     setLoadingMore(true);
     setLoadMoreError(null);
 
-    getLogsPage(projectId, filters, cursor, controller.signal)
+    getLogsPage(projectId, userKey, filters, cursor, controller.signal)
       .then((page) => {
         if (controller.signal.aborted) return;
         setLogs((current) => [...current, ...page.items]);
@@ -81,7 +83,7 @@ export function useLogsPage(projectId: string, filters: LogsPageFilters, refresh
         setLoadMoreError(toApiError(e));
         setLoadingMore(false);
       });
-  }, [projectId, filters, cursor, loadingMore]);
+  }, [projectId, userKey, filters, cursor, loadingMore]);
 
   const reload = useCallback(() => setNonce((n) => n + 1), []);
 

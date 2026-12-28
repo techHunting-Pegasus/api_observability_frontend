@@ -2,7 +2,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Activity, BarChart3, BookOpen, Bug, Clapperboard, Flame, FolderKanban, Gauge, LogOut, Menu, MonitorPlay, Rocket, ScrollText, Settings, X, type LucideIcon } from "lucide-react";
+import { Activity, BarChart3, BookOpen, Bug, Clapperboard, Flame, FolderKanban, Gauge, LogOut, Menu, MonitorPlay, Rocket, ScrollText, Radio, Save, Settings, Users, X, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/features/auth/auth-provider";
 import { Skeleton } from "@/components/ui/feedback";
 import { cn } from "@/lib/utils/cn";
@@ -81,15 +81,24 @@ export function AppShell({ children }: { children: ReactNode }) {
   const projectBase = pathname.match(/^\/projects\/[^/]+/)?.[0] ?? null;
   const projectId = projectBase ? projectBase.split("/")[2] : null;
   const docsButton = <DocsButton projectId={projectId} active={pathname.startsWith("/docs")} />;
+  // Inside a user of that project it also lists the user's tabs.
+  const userBase = pathname.match(/^\/projects\/[^/]+\/users\/[^/]+/)?.[0] ?? null;
+  const userLinks: NavItem[] = userBase
+    ? [
+        { href: userBase, label: "Logs", icon: ScrollText, active: pathname === userBase || pathname.startsWith(`${userBase}/logs`) },
+        { href: `${userBase}/realtime`, label: "Realtime logs", icon: Radio, active: pathname.startsWith(`${userBase}/realtime`) },
+        { href: `${userBase}/saved`, label: "Saved logs", icon: Save, active: pathname.startsWith(`${userBase}/saved`) },
+        { href: `${userBase}/analytics`, label: "Analytics", icon: BarChart3, active: pathname.startsWith(`${userBase}/analytics`) },
+        { href: `${userBase}/crashes`, label: "Crashes", icon: Flame, active: pathname.startsWith(`${userBase}/crashes`) },
+        { href: `${userBase}/performance`, label: "Performance", icon: Gauge, active: pathname.startsWith(`${userBase}/performance`) },
+        { href: `${userBase}/player`, label: "Player Observer", icon: Clapperboard, active: pathname.startsWith(`${userBase}/player`) },
+        { href: `${userBase}/debug`, label: "Debug view", icon: Bug, active: pathname.startsWith(`${userBase}/debug`) },
+      ]
+    : [];
   const projectLinks: NavItem[] = projectBase
     ? [
-        { href: projectBase, label: "Logs", icon: ScrollText, active: pathname === projectBase || pathname.startsWith(`${projectBase}/logs`) },
-        { href: `${projectBase}/analytics`, label: "Analytics", icon: BarChart3, active: pathname.startsWith(`${projectBase}/analytics`) },
-        { href: `${projectBase}/crashes`, label: "Crashes", icon: Flame, active: pathname.startsWith(`${projectBase}/crashes`) },
-        { href: `${projectBase}/performance`, label: "Performance", icon: Gauge, active: pathname.startsWith(`${projectBase}/performance`) },
-        { href: `${projectBase}/player`, label: "Player Observer", icon: Clapperboard, active: pathname.startsWith(`${projectBase}/player`) },
+        { href: projectBase, label: "Users", icon: Users, active: pathname === projectBase || userBase !== null },
         { href: `${projectBase}/releases`, label: "Releases", icon: Rocket, active: pathname.startsWith(`${projectBase}/releases`) },
-        { href: `${projectBase}/debug`, label: "Debug view", icon: Bug, active: pathname.startsWith(`${projectBase}/debug`) },
         { href: `${projectBase}/settings`, label: "Settings", icon: Settings, active: pathname.startsWith(`${projectBase}/settings`) },
       ]
     : [];
@@ -103,6 +112,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         <>
           <p className="px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-wide text-ink-faint">This project</p>
           {projectLinks.map((item) => (
+            <NavLink key={item.href} item={item} />
+          ))}
+        </>
+      )}
+      {userLinks.length > 0 && (
+        <>
+          <p className="px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-wide text-ink-faint">This user</p>
+          {userLinks.map((item) => (
             <NavLink key={item.href} item={item} />
           ))}
         </>

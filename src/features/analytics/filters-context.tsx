@@ -1,7 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
-import { useParams } from "next/navigation";
 import { useAsync, type AsyncState } from "@/hooks/use-async";
+import { useUserScope } from "@/hooks/use-user-scope";
 import { getPlatforms } from "@/lib/api/analytics";
 import {
   DAY,
@@ -45,7 +45,7 @@ const FiltersContext = createContext<FiltersValue | null>(null);
 
 /** Date range, platform and interval shared by the analytics page and the event detail page. */
 export function AnalyticsFiltersProvider({ children }: { children: ReactNode }) {
-  const { projectId } = useParams<{ projectId: string }>();
+  const { projectId, userKey } = useUserScope();
   const [preset, setPresetState] = useState<RangePreset>("7d");
   const [anchor, setAnchor] = useState(() => Date.now());
   const [customFrom, setCustomFrom] = useState(() => toDayString(new Date(Date.now() - 6 * DAY)));
@@ -72,8 +72,8 @@ export function AnalyticsFiltersProvider({ children }: { children: ReactNode }) 
   const interval: AnalyticsInterval =
     manualInterval && intervalAllowed[manualInterval] ? manualInterval : intervalAllowed[auto] ? auto : intervalAllowed.day ? "day" : "hour";
 
-  const filters = useMemo<AnalyticsFilters>(() => ({ from: range.from, to: range.to, platform: platform || undefined }), [range.from, range.to, platform]);
-  const platforms = useAsync((signal) => getPlatforms(projectId, { from: range.from, to: range.to }, signal), [projectId, range.from, range.to, refreshKey]);
+  const filters = useMemo<AnalyticsFilters>(() => ({ from: range.from, to: range.to, platform: platform || undefined, userKey }), [range.from, range.to, platform, userKey]);
+  const platforms = useAsync((signal) => getPlatforms(projectId, { from: range.from, to: range.to, userKey }, signal), [projectId, userKey, range.from, range.to, refreshKey]);
 
   const setPreset = useCallback((next: RangePreset) => {
     setPresetState(next);

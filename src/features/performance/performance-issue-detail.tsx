@@ -12,6 +12,7 @@ import { FixSuggestionPanel } from "@/features/ai-fix/fix-suggestion-panel";
 import { CodeSnippet, type SnippetSelection } from "@/features/source-code/code-snippet";
 import { firstAppFrameIndex } from "@/lib/utils/source-snippet";
 import { useAsync } from "@/hooks/use-async";
+import { useUserScope } from "@/hooks/use-user-scope";
 import { toApiError } from "@/lib/api/client";
 import { getPerformanceIssue, updatePerformanceIssueStatus } from "@/lib/api/performance";
 import { formatCount, formatDateTime } from "@/lib/utils/format";
@@ -20,9 +21,10 @@ import type { BreakdownValue, PerformanceIssueDetail as Detail, PerformanceIssue
 
 /** One performance issue: where it is in the code, its latest stacks and breakdowns. */
 export function PerformanceIssueDetail({ projectId, issueId }: { projectId: string; issueId: string }) {
-  const detail = useAsync((signal) => getPerformanceIssue(projectId, issueId, signal), [projectId, issueId]);
+  const { userKey, basePath } = useUserScope();
+  const detail = useAsync((signal) => getPerformanceIssue(projectId, issueId, userKey, signal), [projectId, issueId, userKey]);
   const backLink = (
-    <Link href={`/projects/${projectId}/performance`} className="inline-flex items-center gap-1 text-sm text-ink-soft hover:text-ink">
+    <Link href={`${basePath}/performance`} className="inline-flex items-center gap-1 text-sm text-ink-soft hover:text-ink">
       <ArrowLeft className="h-4 w-4" /> Performance
     </Link>
   );
@@ -57,6 +59,7 @@ export function PerformanceIssueDetail({ projectId, issueId }: { projectId: stri
 
 function IssueHeader({ projectId, data, onStatusChanged }: { projectId: string; data: Detail; onStatusChanged: (status: PerformanceIssueStatus) => void }) {
   const toast = useToast();
+  const { userKey } = useUserScope();
   const [saving, setSaving] = useState(false);
   const isOpen = data.issue.status === "open";
 
@@ -66,7 +69,7 @@ function IssueHeader({ projectId, data, onStatusChanged }: { projectId: string; 
     try {
       await updatePerformanceIssueStatus(projectId, data.issue.id, next);
       onStatusChanged(next);
-      toast.success(next === "resolved" ? "Marked as resolved." : "Issue reopened.");
+      toast.success(next === "resolved" ? "Marked as resolved for all users." : "Issue reopened for all users.");
     } catch (error) {
       toast.error(`Could not update the issue: ${toApiError(error).message}`);
     } finally {
@@ -79,7 +82,7 @@ function IssueHeader({ projectId, data, onStatusChanged }: { projectId: string; 
       title={data.issue.title}
       subtitle={`${kindLabel(data.issue.kind)} · seen ${formatCount(data.issue.eventCount)} time(s) · last ${formatDateTime(data.issue.lastSeenAt)}`}
       actions={
-        <Button variant={isOpen ? "primary" : "secondary"} loading={saving} onClick={toggleStatus}>
+        <Button variant={isOpen ? "primary" : "secondary"} loading={saving} onClick={toggleStatus} title={userKey ? "Changes the status of this issue for all users, not only this one" : undefined}>
           {isOpen ? <CheckCircle2 className="h-4 w-4" /> : <RotateCcw className="h-4 w-4" />}
           {isOpen ? "Mark resolved" : "Reopen"}
         </Button>

@@ -85,7 +85,7 @@ export function AiSetupGuideSection({ projectId }: { projectId: string }) {
       {includeApiKey && (
         <p className="border-t border-line px-4 py-2 text-xs text-ink-faint">
           The file contains the API key. The agent puts it only in APIObservability-Info.plist, which is committed with
-          the app.
+          the app: use it only in a private repository.
         </p>
       )}
     </section>

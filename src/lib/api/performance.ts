@@ -14,7 +14,7 @@ const performanceBase = (projectId: string) => `/api/v1/performance/projects/${e
 /** Totals, chart series and heaviest screens for one metric. Aggregated on the server. */
 export function getPerformanceSummary(
   projectId: string,
-  params: { metric: PerformanceMetric; from: string; to: string },
+  params: { userKey?: string; metric: PerformanceMetric; from: string; to: string },
   signal?: AbortSignal,
 ) {
   return apiRequest<PerformanceSummary>(`${performanceBase(projectId)}/summary${buildQuery(params)}`, { signal });
@@ -23,15 +23,15 @@ export function getPerformanceSummary(
 /** Paged issues of one tab, most recently seen first. */
 export function getPerformanceIssues(
   projectId: string,
-  params: { tab: PerformanceTab; status?: PerformanceIssueStatus; page: number; limit: number },
+  params: { userKey?: string; tab: PerformanceTab; status?: PerformanceIssueStatus; page: number; limit: number },
   signal?: AbortSignal,
 ) {
   return apiRequest<PerformanceIssuePage>(`${performanceBase(projectId)}/issues${buildQuery(params)}`, { signal });
 }
 
-/** One issue with its latest reports (stacks) and breakdowns. */
-export function getPerformanceIssue(projectId: string, issueId: string, signal?: AbortSignal) {
-  return apiRequest<PerformanceIssueDetail>(`${performanceBase(projectId)}/issues/${encodeURIComponent(issueId)}`, { signal });
+/** One issue with its latest reports (stacks) and breakdowns; only one user's when `userKey` is given. */
+export function getPerformanceIssue(projectId: string, issueId: string, userKey: string | undefined, signal?: AbortSignal) {
+  return apiRequest<PerformanceIssueDetail>(`${performanceBase(projectId)}/issues/${encodeURIComponent(issueId)}${buildQuery({ userKey })}`, { signal });
 }
 
 /** Resolve or reopen an issue. */

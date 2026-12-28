@@ -158,9 +158,8 @@ export function rawErrorText(error: PlayerError): string {
  * Links to the Logs tab for the API calls around a playback (user's licence,
  * content or token requests). AVPlayer's own video requests are not in Logs.
  */
-export function relatedLogLinks(projectId: string, playback: Pick<PlayerPlayback, "userId" | "contentId">) {
-  // The Logs tab is the project home page.
-  const logsUrl = (q: string) => `/projects/${projectId}?${new URLSearchParams({ range: "7d", q }).toString()}`;
+export function relatedLogLinks(logsPath: string, playback: Pick<PlayerPlayback, "userId" | "contentId">) {
+  const logsUrl = (q: string) => `${logsPath}?${new URLSearchParams({ range: "7d", q }).toString()}`;
   const links: { label: string; href: string }[] = [];
   if (playback.userId) links.push({ label: "API calls of this user", href: logsUrl(playback.userId) });
   if (playback.contentId) links.push({ label: "API calls for this content", href: logsUrl(playback.contentId) });

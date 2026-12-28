@@ -120,8 +120,24 @@ describe("AI integration guide", () => {
   });
 
   it("starts the SDK on the main actor, as APIAnalytics.start requires", () => {
-    expect(observabilitySetupCode).toContain("@MainActor\n    static func start(user: ObservabilityUser?)");
-    expect(observabilitySetupCode).toContain("@MainActor\n    static func setUser(_ user: ObservabilityUser?)");
+    expect(observabilitySetupCode).toContain("@MainActor\nenum ObservabilitySetup {");
+  });
+
+  it("lets the app turn the SDK off, and never turns it on by a login", () => {
+    expect(observabilitySetupCode).toContain("static func start(user: ObservabilityUser?, isEnabled: Bool)");
+    expect(observabilitySetupCode).toContain("APIAnalytics.shared.stop()");
+    expect(observabilitySetupCode).toContain("guard isRunning, let config = readConfig() else { return }");
+  });
+
+  it("keeps events countable: debug is never set in code", () => {
+    expect(observabilitySetupCode).not.toContain("analytics.debug");
+  });
+
+  it("explains which logs are captured and warns about secrets and custom sessions", () => {
+    const guide = buildAiIntegrationGuide(input);
+    expect(guide).toContain("`Logger` and `os_log` **cannot** be captured");
+    expect(guide).toContain("every existing line that prints a secret");
+    expect(guide).toContain("Only `URLSession.shared` is captured automatically");
   });
 
   it("sends the logged-in user's id, email, login type and device id with the API logs", () => {

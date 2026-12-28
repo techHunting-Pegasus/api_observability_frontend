@@ -93,10 +93,10 @@ describe("rawErrorText", () => {
 
 describe("relatedLogLinks", () => {
   it("links to Logs searches for the user and the content", () => {
-    expect(relatedLogLinks("p1", { userId: "user 1", contentId: "movie_123" })).toEqual([
-      { label: "API calls of this user", href: "/projects/p1?range=7d&q=user+1" },
-      { label: "API calls for this content", href: "/projects/p1?range=7d&q=movie_123" },
+    expect(relatedLogLinks("/projects/p1/users/u1", { userId: "user 1", contentId: "movie_123" })).toEqual([
+      { label: "API calls of this user", href: "/projects/p1/users/u1?range=7d&q=user+1" },
+      { label: "API calls for this content", href: "/projects/p1/users/u1?range=7d&q=movie_123" },
     ]);
-    expect(relatedLogLinks("p1", { userId: null, contentId: null })).toEqual([]);
+    expect(relatedLogLinks("/projects/p1/users/u1", { userId: null, contentId: null })).toEqual([]);
   });
 });

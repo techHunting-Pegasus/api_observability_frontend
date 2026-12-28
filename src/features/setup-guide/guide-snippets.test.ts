@@ -3,6 +3,7 @@ import {
   playerObserverCode,
   analyticsFullConfigCode,
   analyticsUrl,
+  appDelegateStartCode,
   appStartCode,
   INFO_PLIST_FILE_NAME,
   infoPlist,
@@ -37,6 +38,14 @@ describe("setup guide snippets", () => {
     expect(code).toContain("import APIObservabilityKit");
   });
 
+  it("starts the SDK only when the app's switch is on, in SwiftUI and UIKit", () => {
+    for (const code of [appStartCode(values), appDelegateStartCode(values)]) {
+      expect(code).toContain("static let isSDKEnabled = true");
+      expect(code).toContain("if Self.isSDKEnabled { startObservability() }");
+      expect(code).toContain("func startObservability() {");
+    }
+  });
+
   it("keeps the SDK's argument order in the full logs config", () => {
     const code = logsFullConfigCode(values);
     const order = ["enabled:", "uploadLogs:", "monitoringURL:", "apikey:", "ignoredHosts:", "sensitiveHeaders:", "deviceId:", "includedHosts:", "uploadResponseBody:", "logToConsole:"];
@@ -47,8 +56,9 @@ describe("setup guide snippets", () => {
 
   it("keeps the analytics init argument order", () => {
     const code = analyticsFullConfigCode(values);
-    const order = ["apiKey:", "endpoint:", "debug:", "debugDeviceName:", "flushInterval:", "batchSize:", "autoTrackScreens:", "sessionTimeout:", "autoTrackCrashes:", "logUploads:", "autoTrackPerformance:", "performanceProfiling:"];
+    const order = ["apiKey:", "endpoint:", "debug:", "debugDeviceName:", "flushInterval:", "batchSize:", "autoTrackScreens:", "sessionTimeout:", "autoTrackCrashes:", "logUploads:", "autoTrackPerformance:", "performanceProfiling:", "autoTrackPlayers:", "captureLogs:"];
     const positions = order.map((label) => code.indexOf(label));
+    expect(positions.every((position) => position >= 0)).toBe(true);
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
   });
 

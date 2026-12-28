@@ -7,6 +7,8 @@ export interface AnalyticsFilters {
   from?: string;
   to?: string;
   platform?: string;
+  /** Only this user's events. Missing = the whole project. */
+  userKey?: string;
 }
 
 export interface AnalyticsOverview {

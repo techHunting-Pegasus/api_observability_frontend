@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { Segmented } from "@/components/ui/segmented";
 import type { PerformanceRange } from "@/lib/utils/performance-format";
 import { replaceQueryInPlace } from "@/lib/utils/url";
@@ -31,12 +31,13 @@ export function readPerformanceTab(value: string | null): PerformanceTab {
  * then a chart and a per-screen table; Leaks shows only the leaked screens.
  */
 export function PerformanceView({ projectId }: { projectId: string }) {
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const tab = readPerformanceTab(searchParams.get("tab"));
   const [range, setRange] = useState<PerformanceRange>("24h");
 
   const changeTab = (next: PerformanceTab) => {
-    replaceQueryInPlace(`/projects/${projectId}/performance`, `tab=${next}`);
+    replaceQueryInPlace(pathname, `tab=${next}`);
   };
 
   return (

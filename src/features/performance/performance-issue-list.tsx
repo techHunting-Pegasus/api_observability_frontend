@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/feedback";
 import { Segmented } from "@/components/ui/segmented";
 import { useAsync } from "@/hooks/use-async";
+import { useUserScope } from "@/hooks/use-user-scope";
 import { getPerformanceIssues } from "@/lib/api/performance";
 import { cn } from "@/lib/utils/cn";
 import { formatCount, formatDateTime, relativeTime } from "@/lib/utils/format";
@@ -35,11 +36,12 @@ const EMPTY_TEXT: Record<PerformanceTab, string> = {
 
 /** Paged issues of one Performance tab, with class and file:line columns. */
 export function PerformanceIssueList({ projectId, tab }: { projectId: string; tab: PerformanceTab }) {
+  const { userKey } = useUserScope();
   const [status, setStatus] = useState<PerformanceIssueStatus>("open");
   const [page, setPage] = useState(1);
   const issues = useAsync(
-    (signal) => getPerformanceIssues(projectId, { tab, status, page, limit: PAGE_SIZE }, signal),
-    [projectId, tab, status, page],
+    (signal) => getPerformanceIssues(projectId, { userKey, tab, status, page, limit: PAGE_SIZE }, signal),
+    [projectId, userKey, tab, status, page],
   );
   const lastPage = issues.data ? Math.max(1, Math.ceil(issues.data.total / PAGE_SIZE)) : 1;
   const changeStatus = (next: PerformanceIssueStatus) => {
@@ -84,7 +86,7 @@ export function PerformanceIssueList({ projectId, tab }: { projectId: string; ta
           />
         </div>
       ) : (
-        <IssueTable issues={issues.data.items} projectId={projectId} tab={tab} dimmed={issues.loading} />
+        <IssueTable issues={issues.data.items} tab={tab} dimmed={issues.loading} />
       )}
 
       {issues.data && issues.data.total > PAGE_SIZE && (
@@ -119,7 +121,8 @@ function ProfilingHint() {
   );
 }
 
-function IssueTable({ issues, projectId, tab, dimmed }: { issues: PerformanceIssue[]; projectId: string; tab: PerformanceTab; dimmed: boolean }) {
+function IssueTable({ issues, tab, dimmed }: { issues: PerformanceIssue[]; tab: PerformanceTab; dimmed: boolean }) {
+  const { basePath } = useUserScope();
   const isLeaks = tab === "leaks";
   return (
     <div className={cn("overflow-x-auto transition-opacity", dimmed && "opacity-50")}>
@@ -138,7 +141,7 @@ function IssueTable({ issues, projectId, tab, dimmed }: { issues: PerformanceIss
           {issues.map((issue) => (
             <tr key={issue.id} className="hover:bg-canvas/60">
               <td className="max-w-md px-4 py-3">
-                <Link href={`/projects/${projectId}/performance/${issue.id}`} className="block min-w-0">
+                <Link href={`${basePath}/performance/${issue.id}`} className="block min-w-0">
                   <span className="block truncate font-medium text-ink hover:underline">
                     {isLeaks ? shortClassName(issue.className) : issue.title}
                   </span>

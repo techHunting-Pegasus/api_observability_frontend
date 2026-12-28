@@ -1,5 +1,5 @@
 /** The four tabs of the Docs page. */
-export type GuideTab = "projects" | "logs" | "analytics" | "crashlytics" | "performance" | "source" | "releases" | "player";
+export type GuideTab = "projects" | "logs" | "analytics" | "crashlytics" | "performance" | "source" | "releases" | "player" | "userlogs";
 
 /**
  * Copy-paste code for the setup guide, filled with the project's own values.
@@ -29,35 +29,54 @@ export function analyticsUrl(values: GuideValues): string {
   return `${values.baseUrl}/api/v1/analytics/events`;
 }
 
-/** App start code with both parts of the SDK (logs + analytics/crashes). */
+/** Swift package URL of the SDK: Xcode > File > Add Package Dependencies. */
+export const SDK_REPOSITORY_URL = "https://github.com/techHunting-Pegasus/ApiobservailtyKitiOS";
+
+/** Starts both parts of the SDK. Shared by the SwiftUI and the UIKit sample. */
+function startObservabilityCode(values: GuideValues): string {
+  return `/// Starts APIObservabilityKit. Call it on the main thread.
+@MainActor
+func startObservability() {
+    // 1. API request logs, and who the user is
+    APIObservability.shared.start(
+        configuration: APIObservabilityConfiguration(
+            monitoringURL: URL(string: "${monitoringUrl(values)}"),
+            apikey: "${values.apiKey}",
+            appUserId: nil,      // your logged-in user's ID, nil = guest
+            appUserEmail: nil    // optional, shown in the users list
+        )
+    )
+
+    // 2. Analytics, crashes, performance, player and logs (print)
+    APIAnalytics.shared.start(
+        configuration: APIAnalyticsConfiguration(
+            apiKey: "${values.apiKey}",
+            endpoint: URL(string: "${analyticsUrl(values)}")!
+        )
+    )
+}`;
+}
+
+/** App start code (SwiftUI) with the ON/OFF switch. */
 export function appStartCode(values: GuideValues): string {
   return `import SwiftUI
 import APIObservabilityKit
 
 @main
 struct MyApp: App {
-    init() {
-        // 1. API request logs
-        APIObservability.shared.start(
-            configuration: APIObservabilityConfiguration(
-                monitoringURL: URL(string: "${monitoringUrl(values)}"),
-                apikey: "${values.apiKey}"
-            )
-        )
+    /// true = the SDK runs. Replace it with your own check to run it only for some users.
+    static let isSDKEnabled = true
 
-        // 2. Analytics + crash reports
-        APIAnalytics.shared.start(
-            configuration: APIAnalyticsConfiguration(
-                apiKey: "${values.apiKey}",
-                endpoint: URL(string: "${analyticsUrl(values)}")!
-            )
-        )
+    init() {
+        if Self.isSDKEnabled { startObservability() }
     }
 
     var body: some Scene {
         WindowGroup { ContentView() }
     }
-}`;
+}
+
+${startObservabilityCode(values)}`;
 }
 
 /** UIKit variant of the start code (AppDelegate). */
@@ -67,24 +86,25 @@ import APIObservabilityKit
 
 @main
 class AppDelegate: UIResponder, UIApplicationDelegate {
+    /// true = the SDK runs. Replace it with your own check to run it only for some users.
+    static let isSDKEnabled = true
+
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        APIObservability.shared.start(
-            configuration: APIObservabilityConfiguration(
-                monitoringURL: URL(string: "${monitoringUrl(values)}"),
-                apikey: "${values.apiKey}"
-            )
-        )
-        APIAnalytics.shared.start(
-            configuration: APIAnalyticsConfiguration(
-                apiKey: "${values.apiKey}",
-                endpoint: URL(string: "${analyticsUrl(values)}")!
-            )
-        )
+        if Self.isSDKEnabled { startObservability() }
         return true
     }
-}`;
 }
+
+${startObservabilityCode(values)}`;
+}
+
+/** The two calls that keep the dashboard's users list correct. */
+export const userIdentityCode = `// After login or signup succeeds: your own account ID, never an email or phone number
+APIAnalytics.shared.setUserId("user_8841")
+
+// After logout: the user is a guest again, shown by device ID
+APIAnalytics.shared.setUserId(nil)`;
 
 /** Full logs configuration with every useful option, in the init's required order. */
 export function logsFullConfigCode(values: GuideValues): string {
@@ -132,10 +152,10 @@ let session = URLSession(
 
 /** Analytics configuration with every option. */
 export function analyticsFullConfigCode(values: GuideValues): string {
-  return `var configuration = APIAnalyticsConfiguration(
+  return `let configuration = APIAnalyticsConfiguration(
     apiKey: "${values.apiKey}",
     endpoint: URL(string: "${analyticsUrl(values)}")!,
-    debug: false,                 // true = send each event at once, show in Debug view
+    debug: false,                 // keep false: true = events are not counted in Analytics
     debugDeviceName: "QA iPhone", // name in the Debug view
     flushInterval: 30,            // seconds between uploads
     batchSize: 20,                // events per upload
@@ -144,11 +164,10 @@ export function analyticsFullConfigCode(values: GuideValues): string {
     autoTrackCrashes: true,       // crash reports (see the Crashes tab)
     logUploads: false,            // console output; keep false in Release
     autoTrackPerformance: true,   // memory, CPU, battery, hangs, leaks (Performance tab)
-    performanceProfiling: false   // Debug / TestFlight only (Performance tab)
+    performanceProfiling: false,  // Debug / TestFlight only (Performance tab)
+    autoTrackPlayers: true,       // every AVPlayer (Player Observer tab)
+    captureLogs: true             // print, NSLog, APILog (User logs tab)
 )
-#if DEBUG
-configuration.debug = true
-#endif
 APIAnalytics.shared.start(configuration: configuration)`;
 }
 
@@ -183,10 +202,7 @@ class ProductViewController: UIViewController, AnalyticsScreenNaming {
 // Or log a screen yourself:
 APIAnalytics.shared.logScreen("Checkout", screenClass: "CheckoutViewController")`;
 
-export const debugToggleCode = `// Turn the live Debug view on/off at runtime (e.g. from a hidden QA menu)
-APIAnalytics.shared.setDebugEnabled(true)
-
-// Upload pending events now (e.g. before logout)
+export const flushCode = `// Upload pending events now (e.g. before logout)
 APIAnalytics.shared.flush()`;
 
 /** File name the dSYM upload script looks for; also the download name in Settings. */
@@ -218,6 +234,28 @@ let player = AVPlayer(url: videoURL)
 APIAnalytics.shared.setPlayerContent(player, id: "movie_123", title: "Big Buck Bunny")`;
 }
 
+/** Start and stop of the whole SDK, for apps that decide per user whether it runs. */
+export const sdkSwitchCode = `/// Call it with your own check: your server, remote config or a silent push.
+@MainActor
+func setObservability(enabled: Bool) {
+    if enabled {
+        startObservability()                 // from the Projects tab, step 5
+    } else {
+        APIAnalytics.shared.stop()           // events, crashes, performance, player, logs
+        APIObservability.shared.stop()       // API request logs
+    }
+}`;
+
+export const userLogsCode = `// Who the user is (nil on logout = guest, shown by device ID)
+APIAnalytics.shared.setUserId("user_8841")
+
+// Captured without any code: print and NSLog
+print("Cart opened")
+
+// Optional: a log line with a level (os_log and Logger cannot be captured)
+APILog.info("Payment sheet opened")
+APILog.error("Payment failed: \\(reason)")`;
+
 export const INFO_PLIST_FILE_NAME = "APIObservability-Info.plist";
 
 /** Escapes text for an XML element, so an odd character in a value cannot break the plist. */
@@ -239,14 +277,12 @@ export function infoPlist(values: Pick<GuideValues, "apiKey" | "baseUrl">): stri
 </plist>`;
 }
 
+/** Run Script line when the SDK is a folder next to the app, not a Swift package. */
 export const runScriptLine = `"\${SRCROOT}/path/to/ApiobservailtyKitiOS/scripts/run-dsym-upload"`;
 
 export const runScriptInputFiles = `\${DWARF_DSYM_FOLDER_PATH}/\${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/\${TARGET_NAME}
 $(BUILT_PRODUCTS_DIR)/$(INFOPLIST_PATH)
 $(BUILT_PRODUCTS_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/APIObservability-Info.plist`;
-
-export const gitignoreLine = `# Holds the project API key
-APIObservability-Info.plist`;
 
 /** Manual dSYM upload (fallback when the build phase cannot be used, e.g. CI). */
 export function manualUploadCode(values: GuideValues): string {

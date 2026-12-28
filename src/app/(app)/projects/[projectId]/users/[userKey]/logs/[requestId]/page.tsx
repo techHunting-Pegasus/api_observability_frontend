@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorState, Skeleton } from "@/components/ui/feedback";
 import { useToast } from "@/components/ui/toast";
 import { useAsync } from "@/hooks/use-async";
+import { useUserScope } from "@/hooks/use-user-scope";
 import { getProjectLog } from "@/lib/api/logs";
 import { CurlPanel } from "@/features/logs/curl-panel";
 import { DeleteLogDialog } from "@/features/logs/delete-log-dialog";
@@ -34,7 +35,8 @@ function Row({ label, value, mono }: { label: string; value: ReactNode; mono?: b
 }
 
 export default function LogDetailPage() {
-  const { projectId, requestId: rawId } = useParams<{ projectId: string; requestId: string }>();
+  const { requestId: rawId } = useParams<{ requestId: string }>();
+  const { projectId, basePath } = useUserScope();
   const requestId = decodeURIComponent(rawId);
   const router = useRouter();
   const toast = useToast();
@@ -43,7 +45,7 @@ export default function LogDetailPage() {
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   const back = (
-    <Link href={`/projects/${projectId}`} className="mb-4 inline-flex items-center gap-1.5 text-sm text-ink-soft hover:text-ink">
+    <Link href={basePath} className="mb-4 inline-flex items-center gap-1.5 text-sm text-ink-soft hover:text-ink">
       <ArrowLeft className="h-4 w-4" /> Back to Logs
     </Link>
   );
@@ -167,7 +169,7 @@ export default function LogDetailPage() {
         onClose={() => setDeleteOpen(false)}
         onDeleted={(res) => {
           toast.success(res.message || "Log deleted successfully");
-          router.replace(`/projects/${projectId}`);
+          router.replace(basePath);
         }}
       />
     </>

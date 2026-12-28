@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorState, Skeleton } from "@/components/ui/feedback";
 import { Modal } from "@/components/ui/overlay";
 import { useAsync } from "@/hooks/use-async";
+import { useUserScope } from "@/hooks/use-user-scope";
 import { getPlayerPlayback } from "@/lib/api/player-observer";
 import { formatDateTime } from "@/lib/utils/format";
 import { endReasonLabel, formatSeconds, formatWatchTime, relatedLogLinks } from "@/lib/utils/player-observer";
@@ -39,7 +40,7 @@ function PlaybackDetail({ projectId, playbackId, onDelete }: { projectId: string
       <PlaybackHeader playback={playback} />
       {playback.error && <PlaybackErrorCard error={playback.error} explanation={playback.explanation} />}
       <PlaybackTimeline playback={playback} />
-      <RelatedLogs projectId={projectId} playback={playback} />
+      <RelatedLogs playback={playback} />
       <div className="flex justify-end border-t border-line pt-4">
         <Button variant="danger" size="sm" onClick={onDelete}>
           <Trash2 className="h-3.5 w-3.5" /> Delete playback
@@ -82,8 +83,10 @@ function PlaybackHeader({ playback }: { playback: PlayerPlaybackDetail }) {
 }
 
 /** Extra E2: jump to the Logs tab for this user's or content's API calls. */
-function RelatedLogs({ projectId, playback }: { projectId: string; playback: PlayerPlaybackDetail }) {
-  const links = relatedLogLinks(projectId, playback);
+function RelatedLogs({ playback }: { playback: PlayerPlaybackDetail }) {
+  // The Logs tab is the home page of a user's dashboard.
+  const { basePath } = useUserScope();
+  const links = relatedLogLinks(basePath, playback);
   if (links.length === 0) return null;
   return (
     <div className="rounded-lg border border-line px-4 py-3 text-sm">

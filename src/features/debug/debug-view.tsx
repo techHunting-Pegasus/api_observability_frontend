@@ -11,10 +11,10 @@ import { useAsync } from "@/hooks/use-async";
 import { usePolling } from "@/hooks/use-polling";
 import { clearDebugEvents, getDebugDevices, getDebugEvents } from "@/lib/api/analytics";
 import { toApiError, type ApiError } from "@/lib/api/client";
-import { cn } from "@/lib/utils/cn";
 import { formatCount, relativeTime } from "@/lib/utils/format";
 import type { DebugEvent } from "@/types";
 import { DebugEventRow } from "./debug-event-row";
+import { LiveBadge } from "./live-badge";
 
 const POLL_MS = 1500;
 const DEVICE_POLL_MS = 10_000;
@@ -23,19 +23,9 @@ const MAX_EVENTS = 500;
 
 type Load = "idle" | "loading" | "ready" | "error";
 
-function LiveBadge({ state }: { state: "live" | "paused" | "retrying" }) {
-  const styles = { live: "bg-emerald-500", paused: "bg-zinc-400", retrying: "bg-amber-500" }[state];
-  const text = { live: "Live", paused: "Paused", retrying: "Reconnecting..." }[state];
-  return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-soft" aria-live="polite">
-      <span className={cn("h-2 w-2 rounded-full", styles, state !== "paused" && "animate-pulse")} /> {text}
-    </span>
-  );
-}
-
-export function DebugView({ projectId }: { projectId: string }) {
+export function DebugView({ projectId, userKey }: { projectId: string; userKey: string }) {
   const toast = useToast();
-  const devices = useAsync((signal) => getDebugDevices(projectId, signal), [projectId]);
+  const devices = useAsync((signal) => getDebugDevices(projectId, userKey, signal), [projectId, userKey]);
   const [deviceId, setDeviceId] = useState("");
   const [paused, setPaused] = useState(false);
   const [events, setEvents] = useState<DebugEvent[]>([]);
@@ -71,7 +61,7 @@ export function DebugView({ projectId }: { projectId: string }) {
     }
     const controller = new AbortController();
     setLoad("loading");
-    getDebugEvents(projectId, deviceId, undefined, controller.signal)
+    getDebugEvents(projectId, { userKey, device: deviceId }, controller.signal)
       .then((list) => {
         if (controller.signal.aborted) return;
         lastSeq.current = list.length ? list[0].seq : null;
@@ -84,14 +74,14 @@ export function DebugView({ projectId }: { projectId: string }) {
         setLoad("error");
       });
     return () => controller.abort();
-  }, [projectId, deviceId, reloadKey]);
+  }, [projectId, userKey, deviceId, reloadKey]);
 
   // After that: ask only for events newer than the last one we have.
   usePolling(
     async () => {
       const device = deviceId;
       try {
-        const list = await getDebugEvents(projectId, device, lastSeq.current);
+        const list = await getDebugEvents(projectId, { userKey, device, after: lastSeq.current });
         if (activeDevice.current !== device) return;
         setReconnecting(false);
         const newer = list.filter((e) => lastSeq.current === null || e.seq > lastSeq.current);
@@ -110,7 +100,7 @@ export function DebugView({ projectId }: { projectId: string }) {
   );
 
   async function handleClear() {
-    await clearDebugEvents(projectId, deviceId);
+    await clearDebugEvents(projectId, { userKey, device: deviceId });
     setEvents([]);
     setFresh(new Set());
     setClearOpen(false);
@@ -133,7 +123,7 @@ export function DebugView({ projectId }: { projectId: string }) {
       <EmptyState
         icon={<Bug className="h-5 w-5" />}
         title="No debug devices yet"
-        description="Send events from your app with debug: true and a debugDevice. Devices that sent debug events in the last 30 minutes appear here automatically."
+        description="Turn on live debug above, then use the app on this user's phone. Devices that sent live events in the last 30 minutes appear here automatically."
       />
     );
   }
@@ -197,7 +187,7 @@ export function DebugView({ projectId }: { projectId: string }) {
         onClose={() => setClearOpen(false)}
         onConfirm={handleClear}
       >
-        <p>This removes the debug events of this device from the server. They are not counted in analytics, so reports are not affected.</p>
+        <p>This empties the Debug view for this device. Analytics reports are not affected.</p>
       </ConfirmDialog>
     </>
   );

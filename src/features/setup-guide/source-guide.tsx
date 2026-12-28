@@ -1,4 +1,5 @@
 import { obsignoreExample, sourcePostActionCode, sourceUploadCode, type GuideValues } from "./guide-snippets";
+import { aiSourcePostActionCode } from "./ai-integration-guide";
 import { Callout, CodeBlock, GuideStep, Mono } from "./guide-blocks";
 
 /** Source code snippets next to issues, and the AI "Explain and suggest a fix" button. */
@@ -40,7 +41,9 @@ export function SourceGuide({ values, projectId }: { values: GuideValues; projec
           Keep the dSYM Run Script from the Crashlytics tab. Then in Xcode: <b>Edit Scheme → Archive → Post-actions → +
           → New Run Script Action</b>, set <b>Provide build settings from</b> to your app, and paste:
         </p>
-        <CodeBlock label="Archive post-action" code={sourcePostActionCode} />
+        <CodeBlock label="Archive post-action (Swift package)" code={aiSourcePostActionCode} />
+        <p>Or, if you use the SDK folder:</p>
+        <CodeBlock label="Archive post-action (SDK folder)" code={sourcePostActionCode} />
         <p>
           It reads <Mono>API_KEY</Mono> and <Mono>BASE_URL</Mono> from <Mono>APIObservability-Info.plist</Mono>, like
           the dSYM upload, and never fails an archive. To upload an archive by hand:

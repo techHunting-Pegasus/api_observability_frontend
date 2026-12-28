@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/feedback";
 import { Input, Select } from "@/components/ui/form";
 import { useAsync } from "@/hooks/use-async";
+import { useUserScope } from "@/hooks/use-user-scope";
 import { getEvents } from "@/lib/api/analytics";
 import { sortEventsByLatest } from "@/lib/utils/analytics-sort";
 import { cn } from "@/lib/utils/cn";
@@ -28,6 +29,7 @@ export function TypeBadge({ type }: { type: EventType }) {
 
 export function EventsCard({ projectId }: { projectId: string }) {
   const { filters, refreshKey } = useAnalyticsFilters();
+  const { basePath } = useUserScope();
   // Latest first by default: people open this list to see what the app sent most recently.
   const [sort, setSort] = useState<EventSortKey>("lastSeen:desc");
   const latestFirst = sort === "lastSeen:desc";
@@ -43,7 +45,7 @@ export function EventsCard({ projectId }: { projectId: string }) {
     return latestFirst ? sortEventsByLatest(matching) : matching;
   }, [events.data, query, type, latestFirst]);
 
-  const base = `/projects/${encodeURIComponent(projectId)}/analytics/events`;
+  const base = `${basePath}/analytics/events`;
   const searching = query.trim() !== "" || type !== "all";
 
   return (

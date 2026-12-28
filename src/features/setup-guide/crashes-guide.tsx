@@ -1,12 +1,12 @@
 import {
   crashTestCode,
-  gitignoreLine,
   infoPlist,
   manualUploadCode,
   runScriptInputFiles,
   runScriptLine,
   type GuideValues,
 } from "./guide-snippets";
+import { aiRunScriptCode } from "./ai-integration-guide";
 import { Callout, CodeBlock, GuideStep, Mono } from "./guide-blocks";
 
 /** Crash reporting and the full dSYM setup, Crashlytics-style. */
@@ -50,8 +50,10 @@ export function CrashesGuide({ values, projectId }: { values: GuideValues; proje
         </ol>
         <p>Or create it by hand with this content (already filled for this project):</p>
         <CodeBlock label="APIObservability-Info.plist" code={infoPlist(values)} />
-        <p>It holds your key, so keep it out of git:</p>
-        <CodeBlock label=".gitignore" code={gitignoreLine} />
+        <Callout tone="warning">
+          It holds your API key. Commit it only to a <b>private</b> repository. If your app&apos;s repository is public,
+          add the file to <Mono>.gitignore</Mono>.
+        </Callout>
       </GuideStep>
 
       <GuideStep number={3} title="Add the Run Script build phase (automatic dSYM upload)">
@@ -63,9 +65,14 @@ export function CrashesGuide({ values, projectId }: { values: GuideValues; proje
             Click <b>+</b> → <b>New Run Script Phase</b>. Drag it to the <b>bottom</b> (after “Embed
             Frameworks”). Rename it <Mono>Upload dSYMs (APIObservability)</Mono>.
           </li>
-          <li>Shell: <Mono>/bin/sh</Mono>. Paste this line, changing <Mono>path/to</Mono> to where the SDK folder is, relative to your project:</li>
+          <li>Shell: <Mono>/bin/sh</Mono>. Paste this if you added the SDK as a Swift package:</li>
         </ol>
-        <CodeBlock label="Run Script" code={runScriptLine} />
+        <CodeBlock label="Run Script (Swift package)" code={aiRunScriptCode} />
+        <p>
+          Or this if you use the SDK folder or framework. Change <Mono>path/to</Mono> to where the SDK folder is, relative
+          to your project:
+        </p>
+        <CodeBlock label="Run Script (SDK folder)" code={runScriptLine} />
         <p>
           4. Under <b>Input Files</b>, click <b>+</b> three times and add (needed because Xcode’s script sandbox only
           lets scripts read listed files):

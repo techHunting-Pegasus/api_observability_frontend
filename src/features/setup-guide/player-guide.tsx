@@ -3,18 +3,18 @@ import { Callout, CodeBlock, GuideStep, Mono } from "./guide-blocks";
 
 /** Player Observer: every AVPlayer playback per user, green / yellow / red. */
 export function PlayerGuide({ values, projectId }: { values: GuideValues; projectId: string | null }) {
-  const pageLink = projectId ? `/projects/${projectId}/player` : null;
+  const usersLink = projectId ? `/projects/${projectId}` : null;
   return (
     <ol className="space-y-6">
       <GuideStep number={1} title="What it shows">
         <p>
-          The{" "}
-          {pageLink ? (
-            <a href={pageLink} className="font-medium text-brand hover:underline">Player Observer page</a>
+          Open the project&apos;s{" "}
+          {usersLink ? (
+            <a href={usersLink} className="font-medium text-brand hover:underline">users list</a>
           ) : (
-            "Player Observer page"
-          )}{" "}
-          lists the users who played a video, with a search box. Open a user to see each playback: content ID, title,
+            "users list"
+          )}
+          , a user, then <b>Player Observer</b>, to see each of their playbacks: content ID, title,
           URL (tokens removed), screen, startup time, buffering, and the player&apos;s error explained in plain words.
           Red = the player gave an error, yellow = long buffering (one buffer over 5 s or over 15 s in total), green =
           normal.
