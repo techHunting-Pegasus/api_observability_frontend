@@ -7,15 +7,19 @@ import { useUserScope } from "@/hooks/use-user-scope";
 import { getPerformanceSummary } from "@/lib/api/performance";
 import { formatCount } from "@/lib/utils/format";
 import { formatMetric, rangeToDates, type PerformanceRange } from "@/lib/utils/performance-format";
+import type { Platform } from "@/lib/platforms";
 import { fillSeries } from "@/lib/utils/performance-series";
 import type { PerformanceMetric, PerformanceSummary } from "@/types";
 import { MetricChart } from "./metric-chart";
 
 const METRIC_TITLE: Record<PerformanceMetric, string> = {
-  memory: "Memory used (phys_footprint)",
+  memory: "Memory used",
   cpu: "CPU used by the app (100% = one core)",
   battery: "Battery drain while unplugged",
 };
+
+/** The system's own name for the memory number, so it can be compared with Xcode or Android Studio. */
+const MEMORY_SOURCE: Record<Platform, string> = { ios: "phys_footprint", android: "PSS" };
 
 /** Stat tiles, chart and heaviest screens for the Memory, CPU or Battery tab. */
 export function MetricSummary({ projectId, metric, range }: { projectId: string; metric: PerformanceMetric; range: PerformanceRange }) {
@@ -35,7 +39,7 @@ export function MetricSummary({ projectId, metric, range }: { projectId: string;
     return (
       <EmptyState
         title="No samples in this time range"
-        description="Apps using the SDK send one sample per minute while open (autoTrackPerformance). See Docs → Performance."
+        description="Apps using the SDK send one sample per minute while open (performance tracking on). See Docs → Performance."
       />
     );
   }
@@ -46,7 +50,7 @@ export function MetricSummary({ projectId, metric, range }: { projectId: string;
       {metric === "memory" && (
         <p className="text-xs text-ink-faint">From per-minute samples. Short spikes are listed under Memory problems.</p>
       )}
-      <Card title={METRIC_TITLE[metric]} subtitle="Bar = average per period, dark line = p95">
+      <Card title={metric === "memory" ? `${METRIC_TITLE.memory} (${MEMORY_SOURCE[userRef?.platform ?? "ios"]})` : METRIC_TITLE[metric]} subtitle="Bar = average per period, dark line = p95">
         <MetricChart points={fillSeries(summary.data)} bucket={summary.data.bucket} metric={metric} />
       </Card>
       <ScreenTable summary={summary.data} />
