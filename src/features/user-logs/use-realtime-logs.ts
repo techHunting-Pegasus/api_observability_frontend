@@ -5,6 +5,7 @@ import { toApiError, type ApiError } from "@/lib/api/client";
 import { getUserLogs } from "@/lib/api/user-logs";
 import { addNewLogs } from "@/lib/utils/user-logs";
 import type { UserLog } from "@/types";
+import type { UserRef } from "@/lib/platforms";
 
 const POLL_MS = 1500;
 /** The API answers at most this many lines at once. */
@@ -16,7 +17,7 @@ const MAX_PAGES_PER_POLL = 10;
  * The newest log lines of one user, newest first, updated every 1.5 seconds.
  * Starts with the last 100 saved lines, then asks only for lines after the last one it has.
  */
-export function useRealtimeLogs(projectId: string, userKey: string, paused: boolean) {
+export function useRealtimeLogs(projectId: string, userRef: UserRef, paused: boolean) {
   const [logs, setLogs] = useState<UserLog[] | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [reconnecting, setReconnecting] = useState(false);
@@ -28,7 +29,7 @@ export function useRealtimeLogs(projectId: string, userKey: string, paused: bool
     setLogs(null);
     setError(null);
     lastId.current = 0;
-    getUserLogs(projectId, userKey, {}, controller.signal)
+    getUserLogs(projectId, userRef, {}, controller.signal)
       .then((page) => {
         if (controller.signal.aborted) return;
         lastId.current = page.items[0]?.id ?? 0;
@@ -38,12 +39,12 @@ export function useRealtimeLogs(projectId: string, userKey: string, paused: bool
         if (!controller.signal.aborted) setError(toApiError(caught));
       });
     return () => controller.abort();
-  }, [projectId, userKey, reloadKey]);
+  }, [projectId, userRef, reloadKey]);
 
   async function loadNewLogs() {
     try {
       for (let page = 0; page < MAX_PAGES_PER_POLL; page++) {
-        const { items } = await getUserLogs(projectId, userKey, { after: lastId.current });
+        const { items } = await getUserLogs(projectId, userRef, { after: lastId.current });
         setReconnecting(false);
         if (items.length === 0) return;
         lastId.current = items[items.length - 1].id;

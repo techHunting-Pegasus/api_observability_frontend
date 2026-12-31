@@ -27,7 +27,7 @@ export interface LogsPageState {
  * running, so a slow old answer can never overwrite a newer one.
  */
 export function useLogsPage(projectId: string, filters: LogsPageFilters, refreshKey: number): LogsPageState {
-  const { userKey } = useUserScope();
+  const { userRef } = useUserScope();
   const [logs, setLogs] = useState<ApiRequestLog[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -45,7 +45,7 @@ export function useLogsPage(projectId: string, filters: LogsPageFilters, refresh
     setError(null);
     setLoadMoreError(null);
 
-    getLogsPage(projectId, userKey, filters, null, controller.signal)
+    getLogsPage(projectId, userRef, filters, null, controller.signal)
       .then((page) => {
         if (controller.signal.aborted) return;
         setLogs(page.items);
@@ -59,7 +59,7 @@ export function useLogsPage(projectId: string, filters: LogsPageFilters, refresh
       });
 
     return () => controller.abort();
-  }, [projectId, userKey, filters, refreshKey, nonce]);
+  }, [projectId, userRef, filters, refreshKey, nonce]);
 
   // Abort a pending "Load more" when the page unmounts.
   useEffect(() => () => moreController.current?.abort(), []);
@@ -71,7 +71,7 @@ export function useLogsPage(projectId: string, filters: LogsPageFilters, refresh
     setLoadingMore(true);
     setLoadMoreError(null);
 
-    getLogsPage(projectId, userKey, filters, cursor, controller.signal)
+    getLogsPage(projectId, userRef, filters, cursor, controller.signal)
       .then((page) => {
         if (controller.signal.aborted) return;
         setLogs((current) => [...current, ...page.items]);
@@ -83,7 +83,7 @@ export function useLogsPage(projectId: string, filters: LogsPageFilters, refresh
         setLoadMoreError(toApiError(e));
         setLoadingMore(false);
       });
-  }, [projectId, userKey, filters, cursor, loadingMore]);
+  }, [projectId, userRef, filters, cursor, loadingMore]);
 
   const reload = useCallback(() => setNonce((n) => n + 1), []);
 

@@ -43,14 +43,15 @@ export function FilterBar() {
             />
           </div>
         )}
-        <Select aria-label="Platform" value={f.platform} onChange={(e) => f.setPlatform(e.target.value)} className="w-auto min-w-[150px]">
+        {/* One user has one platform: nothing to choose. */}
+        {platformOptions.length > 1 && <Select aria-label="Platform" value={f.platform} onChange={(e) => f.setPlatform(e.target.value)} className="w-auto min-w-[150px]">
           <option value="">All platforms</option>
           {platformOptions.map((p) => (
             <option key={p} value={p}>
               {platformLabel(p)}
             </option>
           ))}
-        </Select>
+        </Select>}
         <div className="ml-auto flex items-center gap-3">
           <span className="text-xs text-ink-soft">
             {formatDate(f.range.from)} – {formatDate(f.range.to)}

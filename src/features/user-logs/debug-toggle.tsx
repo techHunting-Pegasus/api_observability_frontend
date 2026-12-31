@@ -6,14 +6,15 @@ import { useToast } from "@/components/ui/toast";
 import { useAsync } from "@/hooks/use-async";
 import { toApiError } from "@/lib/api/client";
 import { getAppUser, setUserDebug } from "@/lib/api/user-logs";
+import type { UserRef } from "@/lib/platforms";
 
 /**
  * Live debug switch of one user. The app learns the new value with its next log
  * upload, so it takes a few seconds while the app is open.
  */
-export function DebugToggle({ projectId, userKey }: { projectId: string; userKey: string }) {
+export function DebugToggle({ projectId, userRef }: { projectId: string; userRef: UserRef }) {
   const toast = useToast();
-  const user = useAsync((signal) => getAppUser(projectId, userKey, signal), [projectId, userKey]);
+  const user = useAsync((signal) => getAppUser(projectId, userRef, signal), [projectId, userRef]);
   const [saving, setSaving] = useState(false);
 
   // The user header above already shows why loading failed.
@@ -23,7 +24,7 @@ export function DebugToggle({ projectId, userKey }: { projectId: string; userKey
   async function change(next: "on" | "off") {
     setSaving(true);
     try {
-      const { debugEnabled } = await setUserDebug(projectId, userKey, next === "on");
+      const { debugEnabled } = await setUserDebug(projectId, userRef, next === "on");
       user.setData((current) => (current ? { ...current, debugEnabled } : current));
       toast.success(debugEnabled ? "Live debug is on for this user." : "Live debug is off for this user.");
     } catch (error) {

@@ -142,7 +142,7 @@ export default function LogDetailPage() {
         <Section title="Device / App">
           <dl className="space-y-2.5">
             <Row label="App Version" value={log.appVersion} />
-            <Row label="iOS Version" value={log.iosVersion} />
+            <Row label="OS Version" value={log.iosVersion} />
             <Row label="Device Model" value={log.deviceModel} />
             <Row label="Network Type" value={log.networkType} />
             <Row label="Country" value={log.country} />

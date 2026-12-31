@@ -1,6 +1,9 @@
+import type { Platform } from "@/lib/platforms";
+
 /** One archived (app version, build number), from GET /api/v1/releases/projects/:projectId. */
 export interface Release {
   id: string;
+  platform: Platform;
   appVersion: string;
   buildNumber: string;
   /** dSYM UUIDs of this build (uppercase). */

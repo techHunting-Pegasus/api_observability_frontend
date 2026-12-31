@@ -15,14 +15,14 @@ import { useAsync } from "@/hooks/use-async";
 import { useUserScope } from "@/hooks/use-user-scope";
 import { toApiError } from "@/lib/api/client";
 import { getPerformanceIssue, updatePerformanceIssueStatus } from "@/lib/api/performance";
-import { formatCount, formatDateTime } from "@/lib/utils/format";
+import { formatCount, formatDateTime, osText } from "@/lib/utils/format";
 import { fileAndLine, formatKindValue, kindLabel } from "@/lib/utils/performance-format";
 import type { BreakdownValue, PerformanceIssueDetail as Detail, PerformanceIssueStatus, PerformanceReport } from "@/types";
 
 /** One performance issue: where it is in the code, its latest stacks and breakdowns. */
 export function PerformanceIssueDetail({ projectId, issueId }: { projectId: string; issueId: string }) {
-  const { userKey, basePath } = useUserScope();
-  const detail = useAsync((signal) => getPerformanceIssue(projectId, issueId, userKey, signal), [projectId, issueId, userKey]);
+  const { userRef, basePath } = useUserScope();
+  const detail = useAsync((signal) => getPerformanceIssue(projectId, issueId, userRef, signal), [projectId, issueId, userRef]);
   const backLink = (
     <Link href={`${basePath}/performance`} className="inline-flex items-center gap-1 text-sm text-ink-soft hover:text-ink">
       <ArrowLeft className="h-4 w-4" /> Performance
@@ -59,7 +59,7 @@ export function PerformanceIssueDetail({ projectId, issueId }: { projectId: stri
 
 function IssueHeader({ projectId, data, onStatusChanged }: { projectId: string; data: Detail; onStatusChanged: (status: PerformanceIssueStatus) => void }) {
   const toast = useToast();
-  const { userKey } = useUserScope();
+  const { userRef } = useUserScope();
   const [saving, setSaving] = useState(false);
   const isOpen = data.issue.status === "open";
 
@@ -82,7 +82,7 @@ function IssueHeader({ projectId, data, onStatusChanged }: { projectId: string; 
       title={data.issue.title}
       subtitle={`${kindLabel(data.issue.kind)} · seen ${formatCount(data.issue.eventCount)} time(s) · last ${formatDateTime(data.issue.lastSeenAt)}`}
       actions={
-        <Button variant={isOpen ? "primary" : "secondary"} loading={saving} onClick={toggleStatus} title={userKey ? "Changes the status of this issue for all users, not only this one" : undefined}>
+        <Button variant={isOpen ? "primary" : "secondary"} loading={saving} onClick={toggleStatus} title={userRef ? "Changes the status of this issue for all users, not only this one" : undefined}>
           {isOpen ? <CheckCircle2 className="h-4 w-4" /> : <RotateCcw className="h-4 w-4" />}
           {isOpen ? "Mark resolved" : "Reopen"}
         </Button>
@@ -127,7 +127,7 @@ function CodeLocationCard({ data, projectId, selection }: { data: Detail; projec
   return (
     <Card title="Where in your code" subtitle={issue.subtitle ?? undefined}>
       {rows.length === 0 ? (
-        <p className="text-sm text-ink-soft">Not known yet: upload the dSYM of this build (Docs → Crashlytics) and it is filled in automatically.</p>
+        <p className="text-sm text-ink-soft">Not known yet: upload the dSYM (iOS) or mapping file (Android) of this build (Docs → Crashlytics) and it is filled in automatically.</p>
       ) : (
         <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[10rem_1fr]">
           {rows.map((row) => (
@@ -192,7 +192,7 @@ function LatestReports({
 }
 
 function reportSubtitle(report: PerformanceReport): string {
-  const device = [report.deviceModel, report.osVersion && `iOS ${report.osVersion}`].filter(Boolean).join(" · ");
+  const device = [report.deviceModel, osText(report.platform, report.osVersion)].filter(Boolean).join(" · ");
   const version = [report.appVersion, report.buildNumber && `(${report.buildNumber})`].filter(Boolean).join(" ");
   return `${formatDateTime(report.occurredAt)} · ${device || "unknown device"} · app ${version || "unknown"}`;
 }

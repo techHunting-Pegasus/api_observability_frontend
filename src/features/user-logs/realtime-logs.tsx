@@ -10,12 +10,13 @@ import { NO_LOG_FILTER, filterLogs } from "@/lib/utils/user-logs";
 import { LogFilterBar } from "./log-filter-bar";
 import { useRealtimeLogs } from "./use-realtime-logs";
 import { UserLogRow } from "./user-log-row";
+import type { UserRef } from "@/lib/platforms";
 
 /** Realtime logs tab: what this user's app prints and does right now, newest on top. */
-export function RealtimeLogs({ projectId, userKey }: { projectId: string; userKey: string }) {
+export function RealtimeLogs({ projectId, userRef }: { projectId: string; userRef: UserRef }) {
   const [paused, setPaused] = useState(false);
   const [filter, setFilter] = useState(NO_LOG_FILTER);
-  const { logs, error, reconnecting, reload, clearScreen } = useRealtimeLogs(projectId, userKey, paused);
+  const { logs, error, reconnecting, reload, clearScreen } = useRealtimeLogs(projectId, userRef, paused);
 
   if (error) {
     return <ErrorState error={error} title="Unable to load realtime logs" description="The logs of this user could not be loaded." onRetry={reload} />;

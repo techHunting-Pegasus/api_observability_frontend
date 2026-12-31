@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { userPath } from "@/hooks/use-user-scope";
 import { cn } from "@/lib/utils/cn";
-import { relativeTime } from "@/lib/utils/format";
+import { relativeTime, osText } from "@/lib/utils/format";
 import { userLabel, writePlaybacksView } from "@/lib/utils/player-observer";
 import type { PlayerRange, PlayerUser } from "@/types";
 import { HealthBar, ROW_EDGE, StatusDot } from "./status-dot";
@@ -23,11 +23,11 @@ export function PlayerUsersTable({ projectId, users, range, dimmed }: { projectI
         </thead>
         <tbody className="divide-y divide-line">
           {users.map((user) => (
-            <tr key={user.userKey} className="hover:bg-canvas/60">
+            <tr key={`${user.platform}:${user.userKey}`} className="hover:bg-canvas/60">
               {/* The colour edge sits on the first cell: borders on <tr> do not render in every browser. */}
               <td className={cn("max-w-xs border-l-4 px-4 py-3", ROW_EDGE[user.worstStatus])}>
                 <Link
-                  href={`${userPath(projectId, user.userKey)}/player${query ? `?${query}` : ""}`}
+                  href={`${userPath(projectId, user)}/player${query ? `?${query}` : ""}`}
                   className="flex items-center gap-2 font-medium text-ink hover:underline"
                   title={user.userKey}
                 >
@@ -36,7 +36,7 @@ export function PlayerUsersTable({ projectId, users, range, dimmed }: { projectI
                 </Link>
               </td>
               <td className="px-3 py-3 text-ink-soft">
-                {[user.deviceModel, user.osVersion && `iOS ${user.osVersion}`, user.appVersion && `app ${user.appVersion}`].filter(Boolean).join(" · ") || "—"}
+                {[user.deviceModel, osText(user.platform, user.osVersion), user.appVersion && `app ${user.appVersion}`].filter(Boolean).join(" · ") || "—"}
               </td>
               <td className="px-3 py-3 text-right tabular-nums">{user.playbacks}</td>
               <td className="px-3 py-3"><HealthBar green={user.green} yellow={user.yellow} red={user.red} /></td>

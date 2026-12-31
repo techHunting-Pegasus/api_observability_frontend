@@ -9,13 +9,14 @@ import { NO_LOG_FILTER } from "@/lib/utils/user-logs";
 import { LogFilterBar } from "./log-filter-bar";
 import { useSavedLogs } from "./use-saved-logs";
 import { UserLogRow } from "./user-log-row";
+import type { UserRef } from "@/lib/platforms";
 
 /** Saved logs tab: this user's lines from the last days, with search on the server. */
-export function SavedLogs({ projectId, userKey }: { projectId: string; userKey: string }) {
+export function SavedLogs({ projectId, userRef }: { projectId: string; userRef: UserRef }) {
   const [filter, setFilter] = useState(NO_LOG_FILTER);
   // The request changes only after typing pauses.
   const q = useDebounced(filter.q.trim(), 300);
-  const { logs, loading, error, hasOlder, loadOlder, reload } = useSavedLogs(projectId, userKey, { ...filter, q });
+  const { logs, loading, error, hasOlder, loadOlder, reload } = useSavedLogs(projectId, userRef, { ...filter, q });
 
   return (
     <div className="space-y-3">

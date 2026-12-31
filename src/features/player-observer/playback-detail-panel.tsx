@@ -7,7 +7,7 @@ import { Modal } from "@/components/ui/overlay";
 import { useAsync } from "@/hooks/use-async";
 import { useUserScope } from "@/hooks/use-user-scope";
 import { getPlayerPlayback } from "@/lib/api/player-observer";
-import { formatDateTime } from "@/lib/utils/format";
+import { formatDateTime, osText } from "@/lib/utils/format";
 import { endReasonLabel, formatSeconds, formatWatchTime, relatedLogLinks } from "@/lib/utils/player-observer";
 import type { PlayerPlaybackDetail } from "@/types";
 import { PlaybackErrorCard } from "./playback-error-card";
@@ -59,7 +59,7 @@ function PlaybackHeader({ playback }: { playback: PlayerPlaybackDetail }) {
     ["Startup time", formatSeconds(playback.startupMs)],
     ["Buffering", `${playback.bufferCount}× · ${formatSeconds(playback.bufferTotalMs)} · longest ${formatSeconds(playback.longestBufferMs)}`],
     ["How it ended", endReasonLabel(playback.endReason)],
-    ["Device", [playback.deviceModel, playback.osVersion && `iOS ${playback.osVersion}`].filter(Boolean).join(" · ") || "—"],
+    ["Device", [playback.deviceModel, osText(playback.platform, playback.osVersion)].filter(Boolean).join(" · ") || "—"],
     ["App · SDK", `${playback.appVersion ?? "—"} · ${playback.sdkVersion ?? "—"}`],
     ["Network", playback.networkType ?? "—"],
   ];

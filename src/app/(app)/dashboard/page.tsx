@@ -25,7 +25,7 @@ export default function DashboardPage() {
 
   return (
     <>
-      <PageHeader title="Projects" subtitle="Each project maps to one app and collects its API request logs." actions={data && data.length > 0 ? createButton : undefined} />
+      <PageHeader title="Projects" subtitle="One project per app. It can hold the iOS and the Android version together." actions={data && data.length > 0 ? createButton : undefined} />
 
       {loading ? (
         <ProjectTableSkeleton />
@@ -46,7 +46,7 @@ export default function DashboardPage() {
         <ProjectTable projects={data ?? []} onDelete={setToDelete} />
       )}
 
-      <CreateProjectDialog open={creating} onClose={() => setCreating(false)} onCreated={(p) => setData((cur) => [p, ...(cur ?? [])])} />
+      <CreateProjectDialog open={creating} onClose={() => setCreating(false)} />
       <DeleteProjectDialog
         project={toDelete}
         onClose={() => setToDelete(null)}

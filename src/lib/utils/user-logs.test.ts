@@ -26,9 +26,9 @@ const log = (id: number, extra: Partial<UserLog> = {}): UserLog => ({
 
 describe("users list URL state", () => {
   it("round-trips and falls back to defaults", () => {
-    const view = { q: "priya@x.co", type: "guest" as const, page: 3 };
+    const view = { q: "priya@x.co", type: "guest" as const, platform: "android" as const, page: 3 };
     expect(readUsersListView(new URLSearchParams(writeUsersListView(view)))).toEqual(view);
-    expect(readUsersListView(new URLSearchParams("type=admin&page=-1"))).toEqual({ q: "", type: null, page: 1 });
+    expect(readUsersListView(new URLSearchParams("type=admin&platform=symbian&page=-1"))).toEqual({ q: "", type: null, platform: null, page: 1 });
   });
 });
 
@@ -36,7 +36,8 @@ describe("user texts", () => {
   it("leaves out missing parts", () => {
     expect(locationText({ city: "Mumbai", state: null, country: "IN" })).toBe("Mumbai, India");
     expect(locationText({ city: null, state: null, country: null })).toBe("—");
-    expect(deviceText({ deviceModel: "iPhone15,2", osVersion: "18.1", appVersion: null })).toBe("iPhone15,2 · iOS 18.1");
+    expect(deviceText({ platform: "android", deviceModel: "Pixel 8", osVersion: "15", appVersion: "2.0" })).toBe("Pixel 8 · Android 15 · app 2.0");
+    expect(deviceText({ platform: "ios", deviceModel: "iPhone15,2", osVersion: "18.1", appVersion: null })).toBe("iPhone15,2 · iOS 18.1");
   });
 });
 

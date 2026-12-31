@@ -12,35 +12,47 @@ import { cn } from "@/lib/utils/cn";
 import { formatCount, formatDateTime } from "@/lib/utils/format";
 import type { Release } from "@/types";
 import { DirtyBadge, shortHash } from "./release-parts";
+import { PlatformBadge } from "@/components/ui/platform-badge";
+import { PlatformSwitch } from "@/components/ui/platform-switch";
+import type { Platform } from "@/lib/platforms";
 
 const PAGE_SIZE = 25;
 
 /** Paged, searchable list of a project's archived builds, newest first. */
 export function ReleaseList({ projectId }: { projectId: string }) {
   const [page, setPage] = useState(1);
+  const [platform, setPlatform] = useState<Platform | null>(null);
   const [searchText, setSearchText] = useState("");
   const search = useDebounced(searchText.trim(), 300);
   const releases = useAsync(
-    (signal) => getReleases(projectId, { page, limit: PAGE_SIZE, search }, signal),
-    [projectId, page, search],
+    (signal) => getReleases(projectId, { page, limit: PAGE_SIZE, search, platform: platform ?? undefined }, signal),
+    [projectId, page, search, platform],
   );
   const lastPage = releases.data ? Math.max(1, Math.ceil(releases.data.total / PAGE_SIZE)) : 1;
 
+  const changePlatform = (next: Platform | null) => {
+    setPlatform(next);
+    setPage(1);
+  };
+
   return (
     <div className="space-y-4">
-      <div className="relative max-w-sm">
-        <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-ink-faint" />
-        <Input
-          aria-label="Search releases"
-          placeholder="Version, build, commit, author or branch"
-          className="pl-8"
-          value={searchText}
-          maxLength={100}
-          onChange={(event) => {
-            setSearchText(event.target.value);
-            setPage(1);
-          }}
-        />
+      <div className="flex flex-wrap items-center gap-3">
+        <PlatformSwitch value={platform} onChange={changePlatform} />
+        <div className="relative w-full max-w-sm">
+          <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-ink-faint" />
+          <Input
+            aria-label="Search releases"
+            placeholder="Version, build, commit, author or branch"
+            className="pl-8"
+            value={searchText}
+            maxLength={100}
+            onChange={(event) => {
+              setSearchText(event.target.value);
+              setPage(1);
+            }}
+          />
+        </div>
       </div>
 
       {releases.error && !releases.data ? (
@@ -58,7 +70,7 @@ export function ReleaseList({ projectId }: { projectId: string }) {
           description={
             search
               ? "Try a version, build number, commit hash, author or branch."
-              : "Make an Archive in Xcode (Product → Archive). The dSYM Run Script phase reports it here with its last git commit."
+              : "iOS: make an Archive in Xcode (Product → Archive). Android: run assembleRelease or bundleRelease. The SDK's build script reports it here with its last git commit."
           }
         />
       ) : (
@@ -115,6 +127,7 @@ function ReleaseRow({ release, projectId }: { release: Release; projectId: strin
           {release.appVersion} ({release.buildNumber})
         </Link>
         <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-ink-faint">
+          <PlatformBadge platform={release.platform} />
           {release.archiveCount > 1 && <span>archived {release.archiveCount}×</span>}
           {release.isDirty && <DirtyBadge />}
         </div>

@@ -45,7 +45,7 @@ const FiltersContext = createContext<FiltersValue | null>(null);
 
 /** Date range, platform and interval shared by the analytics page and the event detail page. */
 export function AnalyticsFiltersProvider({ children }: { children: ReactNode }) {
-  const { projectId, userKey } = useUserScope();
+  const { projectId, userRef } = useUserScope();
   const [preset, setPresetState] = useState<RangePreset>("7d");
   const [anchor, setAnchor] = useState(() => Date.now());
   const [customFrom, setCustomFrom] = useState(() => toDayString(new Date(Date.now() - 6 * DAY)));
@@ -72,8 +72,12 @@ export function AnalyticsFiltersProvider({ children }: { children: ReactNode }) 
   const interval: AnalyticsInterval =
     manualInterval && intervalAllowed[manualInterval] ? manualInterval : intervalAllowed[auto] ? auto : intervalAllowed.day ? "day" : "hour";
 
-  const filters = useMemo<AnalyticsFilters>(() => ({ from: range.from, to: range.to, platform: platform || undefined, userKey }), [range.from, range.to, platform, userKey]);
-  const platforms = useAsync((signal) => getPlatforms(projectId, { from: range.from, to: range.to, userKey }, signal), [projectId, userKey, range.from, range.to, refreshKey]);
+  // A user belongs to one platform, so inside a user's dashboard that platform wins.
+  const filters = useMemo<AnalyticsFilters>(
+    () => ({ from: range.from, to: range.to, ...(userRef ?? { platform: platform || undefined }) }),
+    [range.from, range.to, platform, userRef],
+  );
+  const platforms = useAsync((signal) => getPlatforms(projectId, { from: range.from, to: range.to, ...userRef }, signal), [projectId, userRef, range.from, range.to, refreshKey]);
 
   const setPreset = useCallback((next: RangePreset) => {
     setPresetState(next);

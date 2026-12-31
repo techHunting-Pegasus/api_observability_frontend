@@ -16,6 +16,7 @@ import type {
 } from "@/types";
 import { apiRequest } from "./client";
 import { buildQuery } from "./query";
+import type { UserRef } from "@/lib/platforms";
 
 export interface SortParams {
   sort?: AnalyticsSort;
@@ -125,15 +126,15 @@ function toDebugEvent(raw: Raw): DebugEvent | null {
   };
 }
 
-export async function getDebugDevices(projectId: string, userKey: string | undefined, signal?: AbortSignal): Promise<DebugDevice[]> {
-  const payload = await apiRequest<unknown>(`${base(projectId)}/debug/devices${buildQuery({ userKey })}`, { signal });
+export async function getDebugDevices(projectId: string, user: UserRef | undefined, signal?: AbortSignal): Promise<DebugDevice[]> {
+  const payload = await apiRequest<unknown>(`${base(projectId)}/debug/devices${buildQuery({ ...user })}`, { signal });
   return toList(payload, ["devices", "data"]).map(toDevice).filter((d): d is DebugDevice => d !== null);
 }
 
 /** Newest first. Pass `after` (the last seq you have) to get only newer events. */
 export async function getDebugEvents(
   projectId: string,
-  params: { userKey?: string; device: string; after?: number | null },
+  params: Partial<UserRef> & { device: string; after?: number | null },
   signal?: AbortSignal,
 ): Promise<DebugEvent[]> {
   const payload = await apiRequest<unknown>(`${base(projectId)}/debug/events${buildQuery(params)}`, { signal });
@@ -143,6 +144,6 @@ export async function getDebugEvents(
     .sort((a, b) => b.seq - a.seq);
 }
 
-export function clearDebugEvents(projectId: string, params: { userKey?: string; device: string }) {
+export function clearDebugEvents(projectId: string, params: Partial<UserRef> & { device: string }) {
   return apiRequest<unknown>(`${base(projectId)}/debug/events${buildQuery(params)}`, { method: "DELETE" });
 }

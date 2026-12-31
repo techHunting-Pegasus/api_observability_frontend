@@ -1,11 +1,12 @@
 import type { ReleaseDetail, ReleasePage } from "@/types";
 import { apiRequest } from "./client";
 import { buildQuery } from "./query";
+import type { Platform } from "@/lib/platforms";
 
 const releasesBase = (projectId: string) => `/api/v1/releases/projects/${encodeURIComponent(projectId)}`;
 
 /** Archived builds of a project, newest first. Paged and searched on the server. */
-export function getReleases(projectId: string, params: { page: number; limit: number; search?: string }, signal?: AbortSignal) {
+export function getReleases(projectId: string, params: { page: number; limit: number; search?: string; platform?: Platform }, signal?: AbortSignal) {
   return apiRequest<ReleasePage>(`${releasesBase(projectId)}${buildQuery(params)}`, { signal });
 }
 

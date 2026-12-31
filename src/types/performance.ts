@@ -1,5 +1,6 @@
 /** Types for the performance monitoring API (backend src/performance). */
 import type { BreakdownValue, CrashFrame, SymbolicationStatus } from "./crashes";
+import type { Platform } from "@/lib/platforms";
 
 /** The four tabs of the Performance page. */
 export type PerformanceTab = "memory" | "cpu" | "battery" | "leaks";
@@ -47,6 +48,7 @@ export interface PerformanceSummary {
 /** One group of the same problem, with where it is in the code. */
 export interface PerformanceIssue {
   id: string;
+  platform: Platform;
   kind: PerformanceKind;
   title: string;
   subtitle: string | null;
@@ -81,6 +83,7 @@ export interface CodeLocation {
 /** One problem as it happened on one device. */
 export interface PerformanceReport {
   id: string;
+  platform: Platform;
   reportId: string;
   kind: PerformanceKind;
   occurredAt: string;

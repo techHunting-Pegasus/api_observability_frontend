@@ -1,28 +1,25 @@
 "use client";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, KeyRound, MailPlus, RefreshCw, ShieldCheck, Trash2, Users } from "lucide-react";
+import { ArrowLeft, MailPlus, RefreshCw, ShieldCheck, Trash2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, PageHeader, Skeleton } from "@/components/ui/feedback";
 import { Field, Input } from "@/components/ui/form";
-import { ConfirmDialog, Modal } from "@/components/ui/overlay";
+import { ConfirmDialog } from "@/components/ui/overlay";
 import { useToast } from "@/components/ui/toast";
 import { useAsync } from "@/hooks/use-async";
 import { errorMessage } from "@/lib/api/client";
 import {
   addProjectMember,
-  getProjectApiKey,
   getProjectMembers,
   getProjects,
-  regenerateProjectApiKey,
   removeProjectMember,
   updateProjectMemberRole,
 } from "@/lib/api/projects";
 import { useAuth } from "@/features/auth/auth-provider";
 import { DsymList } from "@/features/crashes/dsym-list";
-import { AiSetupGuideSection } from "@/features/projects/ai-setup-guide-section";
-import { DownloadPlistButton } from "@/features/projects/download-plist-button";
+import { AppsSection } from "@/features/projects/apps-section";
 import { ProjectFeatures } from "@/features/projects/project-features";
 import { formatDate } from "@/lib/utils/format";
 import type { ProjectMember, ProjectRole } from "@/types";
@@ -44,18 +41,7 @@ export default function ProjectSettingsPage() {
   const [busyMemberId, setBusyMemberId] = useState<string | null>(null);
   const [memberToRemove, setMemberToRemove] = useState<ProjectMember | null>(null);
   const [memberToPromote, setMemberToPromote] = useState<ProjectMember | null>(null);
-  const [confirmRegenerate, setConfirmRegenerate] = useState(false);
-  const [apiKey, setApiKey] = useState<string | null>(null);
-  const [apiKeySource, setApiKeySource] = useState<"view" | "regenerated" | null>(null);
-  const [loadingApiKey, setLoadingApiKey] = useState(false);
-  const [copyError, setCopyError] = useState<string | null>(null);
   const canViewApiKey = currentMember?.role === "OWNER" || currentMember?.role === "APP_MANAGER";
-
-  useEffect(() => {
-    setApiKey(null);
-    setApiKeySource(null);
-    setCopyError(null);
-  }, [projectId, currentMember?.role]);
 
   async function handleAddMember(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -103,45 +89,6 @@ export default function ProjectSettingsPage() {
     members.reload();
   }
 
-  async function handleRegenerateApiKey() {
-    try {
-      const response = await regenerateProjectApiKey(projectId);
-      setApiKey(response.apiKey);
-      setApiKeySource("regenerated");
-      setCopyError(null);
-      setConfirmRegenerate(false);
-      toast.success(response.message || "API key regenerated.");
-    } catch (error) {
-      setActionError(errorMessage(error));
-      setConfirmRegenerate(false);
-    }
-  }
-
-  async function handleViewApiKey() {
-    setActionError(null);
-    setLoadingApiKey(true);
-    try {
-      const response = await getProjectApiKey(projectId);
-      setApiKey(response.apiKey);
-      setApiKeySource("view");
-      setCopyError(null);
-    } catch (error) {
-      setActionError(errorMessage(error));
-    } finally {
-      setLoadingApiKey(false);
-    }
-  }
-
-  async function copyApiKey() {
-    try {
-      await navigator.clipboard.writeText(apiKey ?? "");
-      setCopyError(null);
-      toast.success("API key copied to clipboard.");
-    } catch {
-      setCopyError("Clipboard access was blocked. Select and copy the key manually.");
-    }
-  }
-
   if (projects.loading) {
     return (
       <div aria-busy="true" aria-label="Loading project settings">
@@ -167,13 +114,7 @@ export default function ProjectSettingsPage() {
       </Link>
       <PageHeader
         title="Project settings"
-        subtitle={
-          <span>
-            <span className="font-medium text-ink">{project.name}</span>
-            <span className="mx-2">·</span>
-            <span className="font-mono text-xs">{project.bundleId}</span>
-          </span>
-        }
+        subtitle={<span className="font-medium text-ink">{project.name}</span>}
       />
 
       {actionError && (
@@ -285,54 +226,13 @@ export default function ProjectSettingsPage() {
         )}
         {!isOwner && !members.loading && !members.error && (
           <p className="border-t border-line px-4 py-3 text-xs text-ink-faint">
-            Only the project owner can add or remove members, change roles, or regenerate the API key.
+            Only the project owner can add or remove members, change roles, or regenerate API keys.
           </p>
         )}
       </section>
 
-      {canViewApiKey && (
-        <section className="rounded-lg border border-line bg-white">
-          <div className="flex flex-wrap items-center justify-between gap-4 p-4">
-            <div className="flex items-start gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-amber-50 text-amber-700">
-                <KeyRound className="h-4 w-4" />
-              </span>
-              <div>
-                <h2 className="text-sm font-semibold">Project API key</h2>
-                <p className="mt-1 max-w-xl text-xs leading-relaxed text-ink-soft">
-                  View the key used by your app, or download APIObservability-Info.plist (key + server URL) and drag it
-                  into Xcode. Regenerating the key immediately invalidates the current one.
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <DownloadPlistButton projectId={projectId} />
-              <Button variant="secondary" loading={loadingApiKey} onClick={() => void handleViewApiKey()}>
-                <KeyRound className="h-3.5 w-3.5" /> {loadingApiKey ? "Loading key..." : "View API key"}
-              </Button>
-              {isOwner && (
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    setActionError(null);
-                    setConfirmRegenerate(true);
-                  }}
-                >
-                  <RefreshCw className="h-3.5 w-3.5" /> Regenerate key
-                </Button>
-              )}
-            </div>
-          </div>
-          {!isOwner && (
-            <p className="border-t border-line bg-canvas/40 px-4 py-3 text-xs text-ink-faint">
-              App managers can view and copy the key. Only the project owner can regenerate it.
-            </p>
-          )}
-        </section>
-      )}
-
-      {/* Same roles as "View API key", because the file can contain the key. */}
-      {canViewApiKey && <AiSetupGuideSection projectId={projectId} />}
+      {/* Every member may read the keys: the server checks the role again. */}
+      {canViewApiKey && <AppsSection projectId={projectId} isOwner={isOwner} />}
 
       <ProjectFeatures projectId={projectId} />
 
@@ -371,51 +271,6 @@ export default function ProjectSettingsPage() {
           Make <strong className="text-ink">{memberToPromote?.user.email}</strong> the project owner? They will gain owner permissions and you will become an app manager.
         </p>
       </ConfirmDialog>
-
-      <ConfirmDialog
-        open={confirmRegenerate}
-        title="Regenerate API key?"
-        confirmLabel="Regenerate key"
-        pendingLabel="Regenerating..."
-        errorTitle="Unable to regenerate API key"
-        onClose={() => setConfirmRegenerate(false)}
-        onConfirm={handleRegenerateApiKey}
-      >
-        <p>This immediately invalidates the existing key. Any app still using it will stop sending requests until updated.</p>
-      </ConfirmDialog>
-
-      <Modal
-        open={!!apiKey}
-        onClose={() => {
-          setApiKey(null);
-          setApiKeySource(null);
-        }}
-        title={apiKeySource === "regenerated" ? "New API key" : "Project API key"}
-        dismissible={false}
-      >
-        <div className="space-y-4">
-          <p className="text-sm text-ink-soft">
-            {apiKeySource === "regenerated"
-              ? "Copy and securely store the new key. Close this dialog to hide it."
-              : "This key is used by your app. Close this dialog to hide it."}
-          </p>
-          <code className="block break-all rounded-md border border-line bg-canvas px-3 py-2.5 font-mono text-xs">{apiKey}</code>
-          {copyError && <p role="alert" className="text-xs text-red-600">{copyError}</p>}
-          <div className="flex justify-end gap-2">
-            <Button
-              onClick={() => {
-                setApiKey(null);
-                setApiKeySource(null);
-              }}
-            >
-              Done
-            </Button>
-            <Button variant="primary" onClick={() => void copyApiKey()}>
-              Copy API key
-            </Button>
-          </div>
-        </div>
-      </Modal>
     </>
   );
 }

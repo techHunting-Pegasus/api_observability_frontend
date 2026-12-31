@@ -16,12 +16,12 @@ const PAGE_SIZE = 25;
 
 /** Paged list of this user's crash issues with an open/resolved filter. */
 export function CrashIssueList({ projectId }: { projectId: string }) {
-  const { userKey } = useUserScope();
+  const { userRef } = useUserScope();
   const [status, setStatus] = useState<CrashIssueStatus>("open");
   const [page, setPage] = useState(1);
   const issues = useAsync(
-    (signal) => getCrashIssues(projectId, { userKey, status, page, limit: PAGE_SIZE }, signal),
-    [projectId, userKey, status, page],
+    (signal) => getCrashIssues(projectId, { ...userRef, status, page, limit: PAGE_SIZE }, signal),
+    [projectId, userRef, status, page],
   );
 
   const changeStatus = (next: CrashIssueStatus) => {

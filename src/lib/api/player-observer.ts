@@ -1,6 +1,7 @@
 import type { PlayerDeleteResponse, PlayerPlaybackDetail, PlayerPlaybacksPage, PlayerRange, PlayerSummary, PlayerUsersPage } from "@/types";
 import { apiRequest } from "./client";
 import { buildQuery } from "./query";
+import type { UserRef } from "@/lib/platforms";
 
 const playerBase = (projectId: string) => `/api/v1/player/projects/${encodeURIComponent(projectId)}`;
 
@@ -21,11 +22,11 @@ export function getPlayerUsers(
 /** One user's playbacks, newest first, cursor paged. */
 export function getPlayerPlaybacks(
   projectId: string,
-  userKey: string,
+  user: UserRef,
   params: { range: PlayerRange; status?: string | null; cursor?: string | null },
   signal?: AbortSignal,
 ) {
-  const path = `${playerBase(projectId)}/users/${encodeURIComponent(userKey)}/playbacks${buildQuery(params)}`;
+  const path = `${playerBase(projectId)}/users/${encodeURIComponent(user.userKey)}/playbacks${buildQuery({ ...params, platform: user.platform })}`;
   return apiRequest<PlayerPlaybacksPage>(path, { signal });
 }
 
@@ -40,6 +41,6 @@ export function deletePlayerPlayback(projectId: string, playbackId: string) {
 }
 
 /** Deletes every playback of one user or guest device (project owner only). */
-export function deletePlayerUserPlaybacks(projectId: string, userKey: string) {
-  return apiRequest<PlayerDeleteResponse>(`${playerBase(projectId)}/users/${encodeURIComponent(userKey)}/playbacks`, { method: "DELETE" });
+export function deletePlayerUserPlaybacks(projectId: string, user: UserRef) {
+  return apiRequest<PlayerDeleteResponse>(`${playerBase(projectId)}/users/${encodeURIComponent(user.userKey)}/playbacks${buildQuery({ platform: user.platform })}`, { method: "DELETE" });
 }

@@ -12,11 +12,12 @@ import { PlaybacksTable } from "./playbacks-table";
 import { RANGE_OPTIONS } from "./player-users-view";
 import { usePlaybackPages } from "./use-playback-pages";
 import { useUrlView } from "./use-url-view";
+import type { UserRef } from "@/lib/platforms";
 
 /** One user's playbacks. A row opens the playback's error card and timeline. */
-export function PlayerUserPlaybacks({ projectId, userKey }: { projectId: string; userKey: string }) {
+export function PlayerUserPlaybacks({ projectId, userRef }: { projectId: string; userRef: UserRef }) {
   const [view, setView] = useUrlView(readPlaybacksView, writePlaybacksView);
-  const pages = usePlaybackPages(projectId, userKey, view);
+  const pages = usePlaybackPages(projectId, userRef, view);
   const [openId, setOpenId] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deleteUserOpen, setDeleteUserOpen] = useState(false);
@@ -86,7 +87,7 @@ export function PlayerUserPlaybacks({ projectId, userKey }: { projectId: string;
       />
       <DeleteUserPlaybacksDialog
         projectId={projectId}
-        userKey={userKey}
+        userRef={userRef}
         open={deleteUserOpen}
         onClose={() => setDeleteUserOpen(false)}
         onDeleted={() => {

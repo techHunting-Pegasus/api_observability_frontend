@@ -1,6 +1,7 @@
 // Pure helpers for the users list and the log tabs. Kept free of React so they are easy to unit test.
 import type { AppUser, AppUserType, UserLog, UserLogLevel, UserLogType } from "@/types";
-import { countryName } from "./format";
+import { isPlatform, type Platform } from "../platforms";
+import { countryName, osText } from "./format";
 
 /** Reserved key of the "Unknown" row: records with neither a user ID nor a device ID. */
 export const UNKNOWN_USER_KEY = "__unknown__";
@@ -24,16 +25,19 @@ export const LOG_LEVELS: UserLogLevel[] = ["debug", "info", "warning", "error"];
 export interface UsersView {
   q: string;
   type: AppUserType | null;
+  platform: Platform | null;
   page: number;
 }
 
 /** Users list filters from the URL. Unknown values fall back to the defaults. */
 export function readUsersListView(params: URLSearchParams): UsersView {
   const type = params.get("type");
+  const platform = params.get("platform");
   const page = Number(params.get("page"));
   return {
     q: (params.get("q") ?? "").slice(0, 200),
     type: type === "guest" || type === "user" ? type : null,
+    platform: isPlatform(platform) ? platform : null,
     page: Number.isInteger(page) && page > 1 ? page : 1,
   };
 }
@@ -43,6 +47,7 @@ export function writeUsersListView(view: UsersView): string {
   const params = new URLSearchParams();
   if (view.q.trim()) params.set("q", view.q.trim());
   if (view.type) params.set("type", view.type);
+  if (view.platform) params.set("platform", view.platform);
   if (view.page > 1) params.set("page", String(view.page));
   return params.toString();
 }
@@ -54,8 +59,8 @@ export function locationText(user: Pick<AppUser, "city" | "state" | "country">):
 }
 
 /** "iPhone15,2 · iOS 18.1 · app 2.0" */
-export function deviceText(user: Pick<AppUser, "deviceModel" | "osVersion" | "appVersion">): string {
-  const parts = [user.deviceModel, user.osVersion && `iOS ${user.osVersion}`, user.appVersion && `app ${user.appVersion}`];
+export function deviceText(user: Pick<AppUser, "platform" | "deviceModel" | "osVersion" | "appVersion">): string {
+  const parts = [user.deviceModel, osText(user.platform, user.osVersion), user.appVersion && `app ${user.appVersion}`];
   return parts.filter(Boolean).join(" · ") || "—";
 }
 

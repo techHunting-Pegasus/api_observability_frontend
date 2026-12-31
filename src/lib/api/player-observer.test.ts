@@ -18,9 +18,9 @@ describe("Player Observer delete calls", () => {
   });
 
   it("URL-encodes the user key (emails, slashes)", async () => {
-    await deletePlayerUserPlaybacks("p1", "priya@example.com/x");
+    await deletePlayerUserPlaybacks("p1", { userKey: "priya@example.com/x", platform: "android" });
     expect(apiRequest).toHaveBeenCalledWith(
-      "/api/v1/player/projects/p1/users/priya%40example.com%2Fx/playbacks",
+      "/api/v1/player/projects/p1/users/priya%40example.com%2Fx/playbacks?platform=android",
       { method: "DELETE" },
     );
   });

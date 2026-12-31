@@ -11,7 +11,7 @@ import { useToast } from "@/components/ui/toast";
 import { useAsync } from "@/hooks/use-async";
 import { errorMessage } from "@/lib/api/client";
 import { deleteRelease, getRelease } from "@/lib/api/releases";
-import { formatCount, formatDateTime } from "@/lib/utils/format";
+import { formatCount, formatDateTime, platformLabel } from "@/lib/utils/format";
 import type { ReleaseDetail as Detail } from "@/types";
 import { DirtyBadge } from "./release-parts";
 
@@ -40,7 +40,7 @@ export function ReleaseDetail({ projectId, releaseId }: { projectId: string; rel
       {backLink}
       <PageHeader
         title={`${release.appVersion} (${release.buildNumber})`}
-        subtitle={release.branch ? `Branch ${release.branch}` : "Archived build"}
+        subtitle={`${platformLabel(release.platform)} · ${release.branch ? `Branch ${release.branch}` : "Archived build"}`}
         actions={<DeleteReleaseButton projectId={projectId} releaseId={releaseId} />}
       />
       <ReleaseStats release={release} />
@@ -104,13 +104,13 @@ function CommitCard({ release }: { release: Detail }) {
 
 function BuildCard({ release }: { release: Detail }) {
   return (
-    <Card title="Build" subtitle="When Xcode archived it and when the server received it.">
+    <Card title="Build" subtitle="When it was built and when the server received it.">
       <dl className="space-y-2.5 text-sm">
         <Row label="Archived">{formatDateTime(release.archivedAt)}</Row>
         <Row label="First uploaded">{formatDateTime(release.createdAt)}</Row>
         <Row label="Last uploaded">{formatDateTime(release.updatedAt)}</Row>
         <Row label="Archives">{release.archiveCount === 1 ? "1 time" : `${release.archiveCount} times`}</Row>
-        <Row label="Build UUIDs">
+        <Row label={release.platform === "ios" ? "Build UUIDs" : "Mapping IDs"}>
           {release.buildUuids.length === 0 ? (
             "—"
           ) : (

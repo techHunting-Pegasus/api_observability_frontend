@@ -4,13 +4,14 @@ import { toApiError, type ApiError } from "@/lib/api/client";
 import { getPlayerPlaybacks } from "@/lib/api/player-observer";
 import type { PlayerPlaybacksView } from "@/lib/utils/player-observer";
 import type { PlayerPlaybackRow } from "@/types";
+import type { UserRef } from "@/lib/platforms";
 
 /**
  * One user's playbacks, 50 at a time. "Load more" appends the next page
  * (cursor paging, so new playbacks never shift or repeat rows). A filter
  * change starts again from the first page.
  */
-export function usePlaybackPages(projectId: string, userKey: string, view: PlayerPlaybacksView) {
+export function usePlaybackPages(projectId: string, userRef: UserRef, view: PlayerPlaybacksView) {
   const [items, setItems] = useState<PlayerPlaybackRow[] | null>(null);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -25,7 +26,7 @@ export function usePlaybackPages(projectId: string, userKey: string, view: Playe
       setLoading(true);
       setError(null);
       try {
-        const page = await getPlayerPlaybacks(projectId, userKey, { range: view.range, status: view.status, cursor });
+        const page = await getPlayerPlaybacks(projectId, userRef, { range: view.range, status: view.status, cursor });
         if (id !== requestId.current) return;
         setItems((current) => (cursor && current ? [...current, ...page.items] : page.items));
         setNextCursor(page.nextCursor);
@@ -35,7 +36,7 @@ export function usePlaybackPages(projectId: string, userKey: string, view: Playe
         if (id === requestId.current) setLoading(false);
       }
     },
-    [projectId, userKey, view.range, view.status],
+    [projectId, userRef, view.range, view.status],
   );
 
   useEffect(() => {

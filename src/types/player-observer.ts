@@ -1,3 +1,4 @@
+import type { Platform } from "@/lib/platforms";
 // Player Observer: video playbacks per user (backend /api/v1/player/...).
 
 export type PlayerRange = "24h" | "7d" | "30d";
@@ -33,6 +34,7 @@ export interface PlayerSummary {
 export interface PlayerUser {
   /** The app's user ID, or the device ID for a guest. */
   userKey: string;
+  platform: Platform;
   isGuest: boolean;
   playbacks: number;
   green: number;
@@ -87,6 +89,7 @@ export interface PlayerEvent {
 
 export interface PlayerPlayback {
   id: string;
+  platform: Platform;
   playbackId: string;
   userKey: string;
   userId: string | null;

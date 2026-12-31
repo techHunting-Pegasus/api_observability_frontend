@@ -1,3 +1,5 @@
+import type { Platform } from "@/lib/platforms";
+
 /** Types for the crash reporting API (backend src/crashes and src/symbols). */
 
 export type CrashIssueStatus = "open" | "resolved";
@@ -8,6 +10,7 @@ export type SymbolicationStatus = "received" | "symbolicated" | "pending_symbols
 /** One group of identical crashes. */
 export interface CrashIssue {
   id: string;
+  platform: Platform;
   title: string;
   subtitle: string | null;
   status: CrashIssueStatus;
@@ -40,6 +43,7 @@ export interface CrashFrame {
 /** One crash as it happened on one device. */
 export interface CrashReport {
   id: string;
+  platform: Platform;
   crashId: string;
   occurredAt: string;
   crashType: "signal" | "exception";

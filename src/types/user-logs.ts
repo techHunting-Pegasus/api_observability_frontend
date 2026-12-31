@@ -1,5 +1,8 @@
+import type { Platform } from "@/lib/platforms";
+
 /** One person using the app: a logged-in user, or a guest known only by device ID. */
 export interface AppUser {
+  platform: Platform;
   /** The app's own user ID, or the device (install) ID for a guest. */
   userKey: string;
   userId: string | null;
@@ -17,6 +20,8 @@ export interface AppUser {
   debugEnabled: boolean;
   firstSeenAt: string;
   lastSeenAt: string;
+  /** Only from GET one user: other platforms where the same user ID exists. */
+  otherPlatforms?: Platform[];
 }
 
 export type AppUserType = "guest" | "user";
@@ -26,8 +31,8 @@ export interface AppUsersPage {
   page: number;
   pageSize: number;
   total: number;
-  /** True when some old records have neither a user ID nor a device ID. */
-  hasUnknown: boolean;
+  /** Platforms with old records that have neither a user ID nor a device ID. */
+  unknownPlatforms: Platform[];
 }
 
 export type UserLogType = "console" | "app" | "api" | "player" | "crash" | "performance" | "screen" | "system";

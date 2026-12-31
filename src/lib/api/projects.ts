@@ -1,10 +1,13 @@
+import { DEFAULT_PLATFORM, type Platform } from "@/lib/platforms";
 import type {
+  AddProjectAppResponse,
   AddProjectMemberResponse,
   CreateProjectInput,
   CreateProjectResponse,
   DeleteProjectResponse,
   GetProjectApiKeyResponse,
   Project,
+  ProjectApp,
   ProjectApiKeyResponse,
   ProjectMember,
   ProjectMemberActionResponse,
@@ -59,10 +62,21 @@ export function updateProjectMemberRole(projectId: string, userId: string, role:
   });
 }
 
-export function regenerateProjectApiKey(projectId: string) {
-  return apiRequest<ProjectApiKeyResponse>(`/api/v1/projects/${encodeURIComponent(projectId)}/api-key/regenerate`, { method: "POST" });
+const appsPath = (projectId: string) => `/api/v1/projects/${encodeURIComponent(projectId)}/apps`;
+
+/** The iOS and Android apps of a project. */
+export function getProjectApps(projectId: string, signal?: AbortSignal) {
+  return apiRequest<ProjectApp[]>(appsPath(projectId), { signal });
 }
 
-export function getProjectApiKey(projectId: string) {
-  return apiRequest<GetProjectApiKeyResponse>(`/api/v1/projects/${encodeURIComponent(projectId)}/api-key`);
+export function addProjectApp(projectId: string, input: { platform: Platform; appIdentifier: string }) {
+  return apiRequest<AddProjectAppResponse>(appsPath(projectId), { method: "POST", body: input });
+}
+
+export function regenerateProjectApiKey(projectId: string, platform: Platform) {
+  return apiRequest<ProjectApiKeyResponse>(`${appsPath(projectId)}/${platform}/api-key/regenerate`, { method: "POST" });
+}
+
+export function getProjectApiKey(projectId: string, platform: Platform = DEFAULT_PLATFORM) {
+  return apiRequest<GetProjectApiKeyResponse>(`${appsPath(projectId)}/${platform}/api-key`);
 }

@@ -10,7 +10,7 @@ export default function ProjectReleasesPage() {
     <>
       <PageHeader
         title="Releases"
-        subtitle="Every Xcode Archive of this app: version and build, the commit it came from, who made that commit, and when it was archived and uploaded."
+        subtitle="Every release build (Xcode Archive or Android release) of this project: version and build, the commit it came from, who made that commit, and when it was archived and uploaded."
       />
       <ReleaseList projectId={projectId} />
     </>

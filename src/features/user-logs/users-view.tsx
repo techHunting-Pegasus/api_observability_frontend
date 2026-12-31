@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/feedback";
 import { Input, Select } from "@/components/ui/form";
 import { useUrlView } from "@/features/player-observer/use-url-view";
+import { PlatformSwitch } from "@/components/ui/platform-switch";
 import { useAsync } from "@/hooks/use-async";
 import { useDebounced } from "@/hooks/use-debounced";
 import { getAppUsers } from "@/lib/api/user-logs";
@@ -50,6 +51,7 @@ function UsersFilters({ view, onChange }: { view: View; onChange: (patch: Partia
 
   return (
     <div className="flex flex-wrap items-center gap-3">
+      <PlatformSwitch value={view.platform} onChange={(platform) => onChange({ platform })} />
       <div className="relative w-full max-w-sm">
         <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-ink-faint" />
         <Input
@@ -85,17 +87,18 @@ interface UsersResultProps {
 }
 
 function UsersResult({ projectId, view, page, dimmed, onPage }: UsersResultProps) {
-  const filtered = Boolean(view.q || view.type);
+  const filtered = Boolean(view.q || view.type || view.platform);
   // Records without any ID are not a user, so they never match a search.
-  const showUnknown = page.hasUnknown && !filtered && view.page === 1;
+  const showUnknown = !view.q && !view.type && view.page === 1;
+  const unknownPlatforms = showUnknown ? page.unknownPlatforms : [];
 
-  if (page.items.length === 0 && !showUnknown) {
+  if (page.items.length === 0 && unknownPlatforms.length === 0) {
     return (
       <EmptyState
         icon={<Users className="h-5 w-5" />}
         title={filtered ? "No user matches this search" : "No users yet"}
         description={
-          filtered ? "Try another user ID, email or device ID." : "Open an app that uses APIObservabilityKit. Its user appears here within a few seconds."
+          filtered ? "Try another platform, user ID, email or device ID." : "Open an app that uses the SDK. Its user appears here within a few seconds. To add an iOS or Android app, open Settings → Apps."
         }
       />
     );
@@ -104,7 +107,7 @@ function UsersResult({ projectId, view, page, dimmed, onPage }: UsersResultProps
   const lastPage = Math.max(1, Math.ceil(page.total / page.pageSize));
   return (
     <>
-      <UsersTable projectId={projectId} users={page.items} showUnknown={showUnknown} dimmed={dimmed} />
+      <UsersTable projectId={projectId} users={page.items} unknownPlatforms={unknownPlatforms} dimmed={dimmed} />
       {page.total > page.pageSize && (
         <div className="flex items-center justify-end gap-2 text-sm text-ink-soft">
           <span>Page {view.page} of {lastPage} · {formatCount(page.total)} users</span>

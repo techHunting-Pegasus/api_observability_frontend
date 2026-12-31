@@ -12,7 +12,7 @@ import { useUserScope } from "@/hooks/use-user-scope";
 import { toApiError } from "@/lib/api/client";
 import { getCrashIssue, updateCrashIssueStatus } from "@/lib/api/crashes";
 import { crashKind } from "@/lib/utils/crash-frames";
-import { formatCount, formatDateTime } from "@/lib/utils/format";
+import { formatCount, formatDateTime, osText, platformLabel } from "@/lib/utils/format";
 import type { BreakdownValue, CrashIssueDetail as Detail, CrashIssueStatus } from "@/types";
 import { FixSuggestionPanel } from "@/features/ai-fix/fix-suggestion-panel";
 import { CodeSnippet, type SnippetSelection } from "@/features/source-code/code-snippet";
@@ -21,11 +21,11 @@ import { StackTrace } from "./stack-trace";
 
 /** One crash issue: summary, resolve button, latest stack traces and breakdowns. */
 export function CrashIssueDetail({ projectId, issueId }: { projectId: string; issueId: string }) {
-  const { userKey, basePath } = useUserScope();
-  const detail = useAsync((signal) => getCrashIssue(projectId, issueId, userKey, signal), [projectId, issueId, userKey]);
+  const { userRef, basePath } = useUserScope();
+  const detail = useAsync((signal) => getCrashIssue(projectId, issueId, userRef, signal), [projectId, issueId, userRef]);
   const backLink = (
-    <Link href={userKey ? `${basePath}/crashes` : `${basePath}/releases`} className="inline-flex items-center gap-1 text-sm text-ink-soft hover:text-ink">
-      <ArrowLeft className="h-4 w-4" /> {userKey ? "All crashes" : "Releases"}
+    <Link href={userRef ? `${basePath}/crashes` : `${basePath}/releases`} className="inline-flex items-center gap-1 text-sm text-ink-soft hover:text-ink">
+      <ArrowLeft className="h-4 w-4" /> {userRef ? "All crashes" : "Releases"}
     </Link>
   );
 
@@ -53,7 +53,7 @@ export function CrashIssueDetail({ projectId, issueId }: { projectId: string; is
       <FixSuggestionPanel projectId={projectId} kind="crash" issueId={issueId} />
       <div className="grid gap-4 lg:grid-cols-3">
         <ValueBreakdown title="App versions" values={detail.data.breakdown.appVersions} />
-        <ValueBreakdown title="iOS versions" values={detail.data.breakdown.osVersions} />
+        <ValueBreakdown title={`${platformLabel(detail.data.issue.platform)} versions`} values={detail.data.breakdown.osVersions} />
         <ValueBreakdown title="Devices" values={detail.data.breakdown.devices} />
       </div>
     </div>
@@ -70,7 +70,7 @@ function IssueHeader({
   onStatusChanged: (status: CrashIssueStatus) => void;
 }) {
   const toast = useToast();
-  const { userKey } = useUserScope();
+  const { userRef } = useUserScope();
   const [saving, setSaving] = useState(false);
   const isOpen = data.issue.status === "open";
 
@@ -93,7 +93,7 @@ function IssueHeader({
       title={data.issue.title}
       subtitle={data.issue.subtitle}
       actions={
-        <Button variant={isOpen ? "primary" : "secondary"} loading={saving} onClick={toggleStatus} title={userKey ? "Changes the status of this issue for all users, not only this one" : undefined}>
+        <Button variant={isOpen ? "primary" : "secondary"} loading={saving} onClick={toggleStatus} title={userRef ? "Changes the status of this issue for all users, not only this one" : undefined}>
           {isOpen ? <CheckCircle2 className="h-4 w-4" /> : <RotateCcw className="h-4 w-4" />}
           {isOpen ? "Mark resolved" : "Reopen"}
         </Button>
@@ -158,7 +158,7 @@ function LatestReports({
   const report = data.reports[selectedIndex];
   if (!report) return <Card title="Stack trace">No crash reports kept for this issue (older ones are removed after the retention period).</Card>;
 
-  const device = [report.deviceModel, report.osVersion && `iOS ${report.osVersion}`].filter(Boolean).join(" · ");
+  const device = [report.deviceModel, osText(report.platform, report.osVersion)].filter(Boolean).join(" · ");
   const version = [report.appVersion, report.buildNumber && `(${report.buildNumber})`].filter(Boolean).join(" ");
 
   return (

@@ -21,10 +21,10 @@ const METRIC_TITLE: Record<PerformanceMetric, string> = {
 export function MetricSummary({ projectId, metric, range }: { projectId: string; metric: PerformanceMetric; range: PerformanceRange }) {
   // The range is turned into dates once per change, so the request does not repeat on every render.
   const dates = useMemo(() => rangeToDates(range), [range]);
-  const { userKey } = useUserScope();
+  const { userRef } = useUserScope();
   const summary = useAsync(
-    (signal) => getPerformanceSummary(projectId, { userKey, metric, ...dates }, signal),
-    [projectId, userKey, metric, dates],
+    (signal) => getPerformanceSummary(projectId, { ...userRef, metric, ...dates }, signal),
+    [projectId, userRef, metric, dates],
   );
 
   if (summary.error && !summary.data) {
@@ -107,11 +107,11 @@ function ScreenTable({ summary }: { summary: PerformanceSummary }) {
   );
 }
 
-// iOS has no per-line battery data, so drain is explained by the device's state.
+// Phones have no per-line battery data, so drain is explained by the device's state.
 function BatteryConditions({ battery }: { battery: NonNullable<PerformanceSummary["battery"]> }) {
   const total = battery.thermal.reduce((sum, row) => sum + row.samples, 0);
   return (
-    <Card title="Device conditions" subtitle="iOS does not report battery use per line of code; heat and Low Power Mode explain most drain.">
+    <Card title="Device conditions" subtitle="Phones do not report battery use per line of code; heat and Low Power Mode explain most drain.">
       <p className="mb-3 text-sm">
         Low Power Mode on in <b>{Math.round(battery.lowPowerShare * 100)}%</b> of samples.
       </p>

@@ -36,12 +36,12 @@ const EMPTY_TEXT: Record<PerformanceTab, string> = {
 
 /** Paged issues of one Performance tab, with class and file:line columns. */
 export function PerformanceIssueList({ projectId, tab }: { projectId: string; tab: PerformanceTab }) {
-  const { userKey } = useUserScope();
+  const { userRef } = useUserScope();
   const [status, setStatus] = useState<PerformanceIssueStatus>("open");
   const [page, setPage] = useState(1);
   const issues = useAsync(
-    (signal) => getPerformanceIssues(projectId, { userKey, tab, status, page, limit: PAGE_SIZE }, signal),
-    [projectId, userKey, tab, status, page],
+    (signal) => getPerformanceIssues(projectId, { ...userRef, tab, status, page, limit: PAGE_SIZE }, signal),
+    [projectId, userRef, tab, status, page],
   );
   const lastPage = issues.data ? Math.max(1, Math.ceil(issues.data.total / PAGE_SIZE)) : 1;
   const changeStatus = (next: PerformanceIssueStatus) => {
@@ -150,7 +150,7 @@ function IssueTable({ issues, tab, dimmed }: { issues: PerformanceIssue[]; tab: 
                   </span>
                 </Link>
               </td>
-              <td className="px-3 py-3 font-mono text-xs text-brand">{fileAndLine(issue.file, issue.line) ?? <span className="text-ink-faint">no dSYM yet</span>}</td>
+              <td className="px-3 py-3 font-mono text-xs text-brand">{fileAndLine(issue.file, issue.line) ?? <span className="text-ink-faint">not known yet</span>}</td>
               <td className="px-3 py-3 text-right tabular-nums">{formatCount(issue.eventCount)}</td>
               {!isLeaks && <td className="px-3 py-3 text-right tabular-nums">{formatKindValue(issue.kind, issue.peakValue)}</td>}
               <td className="px-3 py-3 text-ink-soft">{issue.lastAppVersion ?? "—"}</td>

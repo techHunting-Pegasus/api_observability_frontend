@@ -15,6 +15,7 @@ import { formatCount, relativeTime } from "@/lib/utils/format";
 import type { DebugEvent } from "@/types";
 import { DebugEventRow } from "./debug-event-row";
 import { LiveBadge } from "./live-badge";
+import type { UserRef } from "@/lib/platforms";
 
 const POLL_MS = 1500;
 const DEVICE_POLL_MS = 10_000;
@@ -23,9 +24,9 @@ const MAX_EVENTS = 500;
 
 type Load = "idle" | "loading" | "ready" | "error";
 
-export function DebugView({ projectId, userKey }: { projectId: string; userKey: string }) {
+export function DebugView({ projectId, userRef }: { projectId: string; userRef: UserRef }) {
   const toast = useToast();
-  const devices = useAsync((signal) => getDebugDevices(projectId, userKey, signal), [projectId, userKey]);
+  const devices = useAsync((signal) => getDebugDevices(projectId, userRef, signal), [projectId, userRef]);
   const [deviceId, setDeviceId] = useState("");
   const [paused, setPaused] = useState(false);
   const [events, setEvents] = useState<DebugEvent[]>([]);
@@ -61,7 +62,7 @@ export function DebugView({ projectId, userKey }: { projectId: string; userKey: 
     }
     const controller = new AbortController();
     setLoad("loading");
-    getDebugEvents(projectId, { userKey, device: deviceId }, controller.signal)
+    getDebugEvents(projectId, { ...userRef, device: deviceId }, controller.signal)
       .then((list) => {
         if (controller.signal.aborted) return;
         lastSeq.current = list.length ? list[0].seq : null;
@@ -74,14 +75,14 @@ export function DebugView({ projectId, userKey }: { projectId: string; userKey: 
         setLoad("error");
       });
     return () => controller.abort();
-  }, [projectId, userKey, deviceId, reloadKey]);
+  }, [projectId, userRef, deviceId, reloadKey]);
 
   // After that: ask only for events newer than the last one we have.
   usePolling(
     async () => {
       const device = deviceId;
       try {
-        const list = await getDebugEvents(projectId, { userKey, device, after: lastSeq.current });
+        const list = await getDebugEvents(projectId, { ...userRef, device, after: lastSeq.current });
         if (activeDevice.current !== device) return;
         setReconnecting(false);
         const newer = list.filter((e) => lastSeq.current === null || e.seq > lastSeq.current);
@@ -100,7 +101,7 @@ export function DebugView({ projectId, userKey }: { projectId: string; userKey: 
   );
 
   async function handleClear() {
-    await clearDebugEvents(projectId, { userKey, device: deviceId });
+    await clearDebugEvents(projectId, { ...userRef, device: deviceId });
     setEvents([]);
     setFresh(new Set());
     setClearOpen(false);

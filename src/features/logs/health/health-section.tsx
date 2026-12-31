@@ -28,8 +28,8 @@ interface Props {
  * One summary request feeds all three, and a failure here never blocks the log list.
  */
 export function HealthSection({ projectId, range, onRangeChange, refreshKey, onSearch }: Props) {
-  const { userKey } = useUserScope();
-  const summary = useAsync((signal) => getLogsSummary(projectId, userKey, range, signal), [projectId, userKey, range, refreshKey]);
+  const { userRef } = useUserScope();
+  const summary = useAsync((signal) => getLogsSummary(projectId, userRef, range, signal), [projectId, userRef, range, refreshKey]);
   const [sortKey, setSortKey] = useState<EndpointSortKey>("errors");
   const data = summary.data;
 

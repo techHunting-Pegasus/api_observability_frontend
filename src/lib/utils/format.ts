@@ -1,4 +1,5 @@
 import type { ApiRequestLog } from "@/types";
+import type { Platform } from "../platforms";
 
 export function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return "—";
@@ -96,6 +97,11 @@ const PLATFORM_LABELS: Record<string, string> = { ios: "iOS", android: "Android"
 export function platformLabel(platform: string): string {
   const key = platform.toLowerCase();
   return PLATFORM_LABELS[key] ?? (platform ? platform.charAt(0).toUpperCase() + platform.slice(1) : "Unknown");
+}
+
+/** "iOS 18.1" / "Android 15", or null when the version is not known. */
+export function osText(platform: Platform, osVersion: string | null): string | null {
+  return osVersion ? `${platformLabel(platform)} ${osVersion}` : null;
 }
 
 /** "IN" → "India". Falls back to the raw value ("unknown", or codes the browser doesn't know). */

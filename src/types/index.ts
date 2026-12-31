@@ -1,3 +1,5 @@
+import type { Platform } from "@/lib/platforms";
+
 export interface User {
   id: string;
   email: string;
@@ -10,10 +12,29 @@ export interface AuthResponse {
   accessToken: string;
 }
 
+/** One platform (iOS, Android) of a project. Each has its own API key. */
+export interface ProjectApp {
+  id: string;
+  platform: Platform;
+  /** iOS bundle ID or Android package name. */
+  appIdentifier: string;
+  /** Last time this app sent anything, null = never. Updated at most every few minutes. */
+  lastDataAt: string | null;
+  createdAt: string;
+}
+
+export interface AddProjectAppResponse {
+  success: boolean;
+  app: ProjectApp;
+  apiKey: string;
+}
+
 export interface Project {
   id: string;
   name: string;
-  bundleId: string;
+  /** Bundle ID of the iOS app, null when the project has none. */
+  bundleId: string | null;
+  apps: Pick<ProjectApp, "platform" | "appIdentifier" | "lastDataAt">[];
   /** Returned by GET /projects/:id (not the list): accept source from upload-source.sh. */
   sourceUploadEnabled?: boolean;
   /** Returned by GET /projects/:id: show "Explain and suggest a fix". */
@@ -70,18 +91,11 @@ export interface ProjectMemberActionResponse {
 
 export interface CreateProjectInput {
   name: string;
-  bundleId: string;
 }
 
 export interface CreateProjectResponse {
   success: boolean;
-  project: {
-    id: string;
-    name: string;
-    bundleId: string;
-    createdAt: string;
-  };
-  apiKey: string;
+  project: Pick<Project, "id" | "name" | "bundleId" | "apps" | "createdAt">;
 }
 
 export interface DeleteProjectResponse {

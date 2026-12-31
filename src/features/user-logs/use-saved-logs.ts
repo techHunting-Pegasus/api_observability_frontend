@@ -4,12 +4,13 @@ import { toApiError, type ApiError } from "@/lib/api/client";
 import { getUserLogs } from "@/lib/api/user-logs";
 import type { LogFilter } from "@/lib/utils/user-logs";
 import type { UserLog } from "@/types";
+import type { UserRef } from "@/lib/platforms";
 
 /**
  * One user's saved lines, newest first, 100 at a time. "Load older" appends the
  * next page. A filter change starts again from the newest line.
  */
-export function useSavedLogs(projectId: string, userKey: string, { type, level, q }: LogFilter) {
+export function useSavedLogs(projectId: string, userRef: UserRef, { type, level, q }: LogFilter) {
   const [logs, setLogs] = useState<UserLog[] | null>(null);
   const [nextBefore, setNextBefore] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -23,7 +24,7 @@ export function useSavedLogs(projectId: string, userKey: string, { type, level, 
       setLoading(true);
       setError(null);
       try {
-        const page = await getUserLogs(projectId, userKey, { before, type, level, q });
+        const page = await getUserLogs(projectId, userRef, { before, type, level, q });
         if (id !== requestId.current) return;
         setLogs((current) => (before && current ? [...current, ...page.items] : page.items));
         setNextBefore(page.nextBefore);
@@ -33,7 +34,7 @@ export function useSavedLogs(projectId: string, userKey: string, { type, level, 
         if (id === requestId.current) setLoading(false);
       }
     },
-    [projectId, userKey, type, level, q],
+    [projectId, userRef, type, level, q],
   );
 
   useEffect(() => {

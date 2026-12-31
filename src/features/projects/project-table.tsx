@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight, Settings, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PlatformBadge } from "@/components/ui/platform-badge";
 import { Skeleton } from "@/components/ui/feedback";
 import { formatDate } from "@/lib/utils/format";
 import type { Project } from "@/types";
@@ -12,7 +13,7 @@ export function ProjectTable({ projects, onDelete }: { projects: Project[]; onDe
         <thead className="border-b border-line bg-canvas/60 text-xs text-ink-soft">
           <tr>
             <th className="px-4 py-2.5 font-medium">Project</th>
-            <th className="px-4 py-2.5 font-medium">Bundle ID</th>
+            <th className="px-4 py-2.5 font-medium">Apps</th>
             <th className="px-4 py-2.5 font-medium">Created</th>
             <th className="px-4 py-2.5 font-medium">Updated</th>
             <th className="px-4 py-2.5 text-right font-medium">Actions</th>
@@ -26,7 +27,7 @@ export function ProjectTable({ projects, onDelete }: { projects: Project[]; onDe
                   {p.name}
                 </Link>
               </td>
-              <td className="px-4 py-3 font-mono text-xs text-ink-soft">{p.bundleId}</td>
+              <td className="px-4 py-3"><ProjectApps project={p} /></td>
               <td className="px-4 py-3 text-ink-soft">{formatDate(p.createdAt)}</td>
               <td className="px-4 py-3 text-ink-soft">{formatDate(p.updatedAt)}</td>
               <td className="px-4 py-3">
@@ -52,6 +53,26 @@ export function ProjectTable({ projects, onDelete }: { projects: Project[]; onDe
         </tbody>
       </table>
     </div>
+  );
+}
+
+function ProjectApps({ project }: { project: Project }) {
+  if (project.apps.length === 0) {
+    return (
+      <Link href={`/projects/${project.id}/settings?addPlatform=1`} className="text-xs text-brand hover:underline">
+        Add platform
+      </Link>
+    );
+  }
+  return (
+    <ul className="space-y-1">
+      {project.apps.map((app) => (
+        <li key={app.platform} className="flex items-center gap-2">
+          <PlatformBadge platform={app.platform} />
+          <span className="font-mono text-xs text-ink-soft">{app.appIdentifier}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
