@@ -5,7 +5,7 @@ import { canShowSource } from "@/lib/utils/source-snippet";
 import type { CrashReport } from "@/types";
 
 /** What the stack view needs; crash and performance reports both have it. */
-type StackSource = Pick<CrashReport, "frames" | "symbolicationStatus" | "missingUuids">;
+type StackSource = Pick<CrashReport, "platform" | "frames" | "symbolicationStatus" | "missingUuids">;
 
 /**
  * The crashed thread's stack, top frame first. App frames are highlighted

@@ -23,15 +23,14 @@ export function AiSetupGuideSection({ projectId, platform, appIdentifier }: { pr
   const [includeApiKey, setIncludeApiKey] = useState(true);
   const [loading, setLoading] = useState(false);
   const { aiGuide, configFile } = PLATFORM_SETUP[platform];
-  if (!aiGuide) return null;
 
-  async function downloadGuide(guide: NonNullable<typeof aiGuide>) {
+  async function downloadGuide() {
     setLoading(true);
     try {
       // Fresh project data, so the file shows the current "Upload source code" switch.
       const project = await getProject(projectId);
       const apiKey = includeApiKey ? (await getProjectApiKey(projectId, platform)).apiKey : API_KEY_PLACEHOLDER;
-      const text = guide.build({
+      const text = aiGuide.build({
         apiKey,
         baseUrl: SDK_BASE_URL,
         projectName: project.name,
@@ -39,8 +38,8 @@ export function AiSetupGuideSection({ projectId, platform, appIdentifier }: { pr
         sourceUploadEnabled: project.sourceUploadEnabled === true,
         generatedAt: new Date(),
       });
-      saveTextFile(guide.fileName, text, "text/markdown");
-      toast.success(`${guide.fileName} downloaded. Put it in your app's folder and give your agent the prompt.`);
+      saveTextFile(aiGuide.fileName, text, "text/markdown");
+      toast.success(`${aiGuide.fileName} downloaded. Put it in your app's folder and give your agent the prompt.`);
     } catch (error) {
       const hint = includeApiKey ? " You can untick “Include API key” to download it without the key." : "";
       toast.error(`Could not create the AI setup guide: ${errorMessage(error)}.${hint}`);
@@ -74,7 +73,7 @@ export function AiSetupGuideSection({ projectId, platform, appIdentifier }: { pr
             />
             Include API key
           </label>
-          <Button variant="secondary" loading={loading} onClick={() => void downloadGuide(aiGuide)}>
+          <Button variant="secondary" loading={loading} onClick={() => void downloadGuide()}>
             <Download className="h-3.5 w-3.5" /> Download {aiGuide.fileName}
           </Button>
         </div>

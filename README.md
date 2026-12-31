@@ -19,6 +19,10 @@ iOS app + APIObservabilityKit (SDK) --X-API-Key--> backend (NestJS + PostgreSQL)
 
 One project = one iOS app. You need iOS 17.6+, Xcode 16.3+, and access to the SDK (its Git repository is private; a local SDK folder works too).
 
+> **Android app?** Project → **Settings → Apps → Add platform → Android**, download `api-observability.json`, then follow
+> **Docs → Android** or give your agent **APIObservability-Android-AI-Setup.md** (same Settings page). One project can hold
+> both apps: each has its own API key, users and data, and lists have an All / iOS / Android switch.
+
 ### 1. Create the project
 1. Sign up (`/signup`) or log in.
 2. **Projects → Create Project**. Enter the app name and its **Bundle ID**, exactly as in Xcode.
@@ -175,6 +179,7 @@ A page in `app/` only reads the URL and renders a component from `features/`. Co
 - **Crashes** in a user's sidebar: open/resolved issues (same bug = one issue), with crash count, users affected, last app version and last seen. Paged on the server (25 per page).
 - Issue page: stack trace of the latest crashes (pick one from the menu), app frames bold, `File.swift:42` in green when symbolicated, a yellow note when the build's dSYM is missing (with its UUID), resolve/reopen, and app version / iOS / device breakdowns.
 - **Debug symbols (dSYM)** list on the project **Settings** page, to check that a build's symbols were uploaded.
+- **Android**: a yellow note asks for the build's mapping file instead of a dSYM, Settings lists the uploaded mapping files, and "Full stack as text" shows all causes.
 - Code: `src/features/crashes/`, API calls in `src/lib/api/crashes.ts`, pure helpers (tested) in `src/lib/utils/crash-frames.ts`.
 
 ## Performance page
@@ -226,7 +231,10 @@ A page in `app/` only reads the URL and renders a component from `features/`. Co
 - The backend URL in the Docs and the plist is `NEXT_PUBLIC_SDK_BASE_URL`, default `https://api-observability-backend.onrender.com`. It is separate from `NEXT_PUBLIC_API_BASE_URL` (what the dashboard itself calls), so a dashboard run against a local backend still gives apps the production URL.
 - Code: `src/features/setup-guide/`. All Swift/plist text lives in `guide-snippets.ts` (tested in `guide-snippets.test.ts`) so it is easy to update when the SDK API changes.
 
+- **iOS / Android** switch above the tabs (`?platform=android`). The Android text is `android/android-guide.tsx`, its code samples `android/android-snippets.ts`.
+
 ## AI agent setup guide
+- **Android** has its own file, `APIObservability-Android-AI-Setup.md` (`android/android-ai-guide.ts`): same tasks, same order, same event names as iOS (a test compares both). Which guide a platform gets is set in `src/features/projects/platform-setup.ts`.
 - Project **Settings → AI agent setup guide** (owners and app managers) downloads `APIObservability-AI-Setup.md`. A developer gives it to Claude Code, Codex, Cursor or any coding agent with the prompt shown under the button, and the agent adds the SDK end to end: Swift package, `APIObservability-Info.plist` (committed, private repositories only), an `ObservabilitySetup.swift` that reads the key from that plist and has the per-user on/off switch, login / logout, URLSession wrapping, screens, events, logs, dSYM Run Script, source upload post-action, then verification checks and a final report.
 - "Include API key" (on by default) fills in the real key; untick it for a copy with `YOUR_PROJECT_API_KEY`, and the agent asks for the key instead.
 - Built in the browser by `buildAiIntegrationGuide()` in `src/features/setup-guide/ai-integration-guide.ts` from the same snippets as the Docs page (tested in `ai-integration-guide.test.ts`). No backend endpoint. The file also states the current "Upload source code at archive" switch. Bump `AI_GUIDE_VERSION` when its structure changes.

@@ -99,7 +99,7 @@ function SuggestionBody({ suggestion }: { suggestion: FixSuggestion }) {
               {index + 1}. {fix.title}
             </p>
             <p className="text-ink-soft">{fix.explanation}</p>
-            {fix.code && <CodeBlock code={fix.code} label="Swift" />}
+            {fix.code && <CodeBlock code={fix.code} label="Code" />}
           </li>
         ))}
       </ol>

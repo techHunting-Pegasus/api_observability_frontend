@@ -41,15 +41,15 @@ export interface AiGuideInput extends GuideValues {
 }
 
 /** Keeps user-typed text (project name, bundle ID) on one line and out of code spans. */
-function oneLine(text: string): string {
+export function oneLine(text: string): string {
   return text.replace(/[\r\n]+/g, " ").replace(/`/g, "'").trim();
 }
 
-function hasRealKey(input: AiGuideInput): boolean {
+export function hasRealKey(input: Pick<GuideValues, "apiKey">): boolean {
   return input.apiKey !== API_KEY_PLACEHOLDER && input.apiKey.trim() !== "";
 }
 
-function fence(language: string, code: string): string {
+export function fence(language: string, code: string): string {
   return "```" + language + "\n" + code + "\n```";
 }
 

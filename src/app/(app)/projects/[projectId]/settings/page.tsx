@@ -19,8 +19,10 @@ import {
 } from "@/lib/api/projects";
 import { useAuth } from "@/features/auth/auth-provider";
 import { DsymList } from "@/features/crashes/dsym-list";
+import { MappingList } from "@/features/crashes/mapping-list";
 import { AppsSection } from "@/features/projects/apps-section";
 import { ProjectFeatures } from "@/features/projects/project-features";
+import type { Platform } from "@/lib/platforms";
 import { formatDate } from "@/lib/utils/format";
 import type { ProjectMember, ProjectRole } from "@/types";
 
@@ -106,6 +108,8 @@ export default function ProjectSettingsPage() {
   if (!project) {
     return <EmptyState title="Project not found" description="This project may have been deleted or you may not have access to it." />;
   }
+
+  const hasApp = (platform: Platform) => project.apps.some((app) => app.platform === platform);
 
   return (
     <>
@@ -237,8 +241,9 @@ export default function ProjectSettingsPage() {
       <ProjectFeatures projectId={projectId} />
 
       {/* Debug symbols live here, not on the Crashes page: they are setup, not daily data. */}
-      <div className="mt-6">
-        <DsymList projectId={projectId} />
+      <div className="mt-6 space-y-6">
+        {(hasApp("ios") || !hasApp("android")) && <DsymList projectId={projectId} />}
+        {hasApp("android") && <MappingList projectId={projectId} />}
       </div>
 
       <ConfirmDialog

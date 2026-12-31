@@ -4,7 +4,7 @@ import type { Platform } from "@/lib/platforms";
 
 export type CrashIssueStatus = "open" | "resolved";
 
-/** "received" = not processed yet; "pending_symbols" = waiting for a dSYM upload. */
+/** "received" = not processed yet; "pending_symbols" = waiting for a dSYM (iOS) or mapping file (Android). */
 export type SymbolicationStatus = "received" | "symbolicated" | "pending_symbols" | "failed";
 
 /** One group of identical crashes. */
@@ -46,7 +46,7 @@ export interface CrashReport {
   platform: Platform;
   crashId: string;
   occurredAt: string;
-  crashType: "signal" | "exception";
+  crashType: "signal" | "exception" | "jvm";
   signal: string | null;
   exceptionName: string | null;
   reason: string | null;
@@ -57,7 +57,10 @@ export interface CrashReport {
   userId: string | null;
   frames: CrashFrame[] | null;
   symbolicationStatus: SymbolicationStatus;
+  /** dSYM UUIDs, or for Android the mapping ID or build ("1.4 (12)"). */
   missingUuids: string[];
+  /** Android: the whole stack as text, with all its causes. */
+  readableStack?: string | null;
 }
 
 export interface BreakdownValue {
@@ -85,8 +88,21 @@ export interface DsymFile {
   uploadedAt: string;
 }
 
-export interface DsymPage {
-  items: DsymFile[];
+/** An uploaded mapping.txt of an Android build. */
+export interface MappingFile {
+  id: string;
+  mapId: string;
+  /** "1.4 (12)" */
+  buildKey: string;
+  sizeBytes: number;
+  uploadedAt: string;
+}
+
+export type DsymPage = SymbolFilePage<DsymFile>;
+export type MappingPage = SymbolFilePage<MappingFile>;
+
+export interface SymbolFilePage<File> {
+  items: File[];
   page: number;
   limit: number;
   total: number;

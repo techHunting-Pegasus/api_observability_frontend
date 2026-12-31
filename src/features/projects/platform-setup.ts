@@ -1,5 +1,10 @@
 import type { Platform } from "@/lib/platforms";
 import { AI_GUIDE_FILE_NAME, AI_GUIDE_PROMPT, buildAiIntegrationGuide } from "@/features/setup-guide/ai-integration-guide";
+import {
+  ANDROID_AI_GUIDE_FILE_NAME,
+  ANDROID_AI_GUIDE_PROMPT,
+  buildAndroidAiGuide,
+} from "@/features/setup-guide/android/android-ai-guide";
 import { ANDROID_CONFIG_FILE_NAME, androidConfig } from "@/features/setup-guide/android/android-snippets";
 import { INFO_PLIST_FILE_NAME, infoPlist } from "@/features/setup-guide/guide-snippets";
 
@@ -27,7 +32,7 @@ export interface PlatformSetup {
     whereToPut: string;
   };
   /** The Markdown file an AI coding agent follows to add the SDK. */
-  aiGuide?: {
+  aiGuide: {
     fileName: string;
     prompt: string;
     build: (input: AiGuideSource) => string;
@@ -68,6 +73,13 @@ export const PLATFORM_SETUP: Record<Platform, PlatformSetup> = {
       mimeType: "application/json",
       build: androidConfig,
       whereToPut: "Put it in app/src/main/assets/.",
+    },
+    aiGuide: {
+      fileName: ANDROID_AI_GUIDE_FILE_NAME,
+      prompt: ANDROID_AI_GUIDE_PROMPT,
+      build: buildAndroidAiGuide,
+      covers:
+        "library, config file, start code, API logs, analytics, crashes with mapping upload, performance, player, source upload and Release Monitor",
     },
   },
 };

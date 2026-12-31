@@ -19,7 +19,7 @@ const FEATURES: { key: FeatureKey; title: string; description: string; icon: typ
     key: "sourceUploadEnabled",
     title: "Upload source code at archive",
     description:
-      "Lets upload-source.sh send your Swift / Objective-C files, so crash and performance pages show the lines around the problem. Off by default.",
+      "Lets the build script send your source files (Swift, Objective-C, Kotlin, Java), so crash and performance pages show the lines around the problem. Off by default.",
     icon: FileCode2,
   },
   {
@@ -32,7 +32,7 @@ const FEATURES: { key: FeatureKey; title: string; description: string; icon: typ
     key: "releaseAuthorEmailEnabled",
     title: "Record commit author email on releases",
     description:
-      "Release Monitor shows the last commit's author name and email for each Archive. Turn off to drop the email (personal data) before it is saved. On by default.",
+      "Release Monitor shows the last commit's author name and email for each release build. Turn off to drop the email (personal data) before it is saved. On by default.",
     icon: Rocket,
   },
 ];

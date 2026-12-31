@@ -31,7 +31,7 @@ const EMPTY_TEXT: Record<PerformanceTab, string> = {
   memory: `${AUTOMATIC} Memory spikes, memory warnings and (in profiling builds) the lines holding the most memory appear here.`,
   cpu: `${AUTOMATIC} Functions that kept the CPU busy and main-thread hangs appear here, with file and line.`,
   battery: `${AUTOMATIC} Screens that drain the battery fast appear here.`,
-  leaks: `${AUTOMATIC} Screens (view controllers) still alive after they were closed appear here, with the class, its file and where it was created.`,
+  leaks: `${AUTOMATIC} Screens (view controllers, Activities) still alive after they were closed appear here, with the class, its file and where it was created.`,
 };
 
 /** Paged issues of one Performance tab, with class and file:line columns. */
@@ -66,7 +66,7 @@ export function PerformanceIssueList({ projectId, tab }: { projectId: string; ta
       }
       bodyClassName="p-0"
     >
-      {issues.data && needsProfilingHint(tab, issues.data.items) && <ProfilingHint />}
+      {issues.data && userRef?.platform !== "android" && needsProfilingHint(tab, issues.data.items) && <ProfilingHint />}
       {issues.error && !issues.data ? (
         <div className="p-4">
           <ErrorState error={issues.error} title="Unable to load issues" description="The issue list could not be loaded." onRetry={issues.reload} />

@@ -17,6 +17,7 @@ import type { BreakdownValue, CrashIssueDetail as Detail, CrashIssueStatus } fro
 import { FixSuggestionPanel } from "@/features/ai-fix/fix-suggestion-panel";
 import { CodeSnippet, type SnippetSelection } from "@/features/source-code/code-snippet";
 import { firstAppFrameIndex } from "@/lib/utils/source-snippet";
+import { FullStack } from "./full-stack";
 import { StackTrace } from "./stack-trace";
 
 /** One crash issue: summary, resolve button, latest stack traces and breakdowns. */
@@ -188,6 +189,7 @@ function LatestReports({
         onSelectFrame={(frame) => onSelectFrame({ reportId: report.id, frame })}
         selectedFrame={selection?.reportId === report.id && typeof selection.frame === "number" ? selection.frame : null}
       />
+      {report.readableStack && <FullStack text={report.readableStack} />}
     </Card>
   );
 }

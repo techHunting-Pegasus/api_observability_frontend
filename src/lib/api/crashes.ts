@@ -1,4 +1,4 @@
-import type { CrashIssueDetail, CrashIssuePage, CrashIssueStatus, DsymPage } from "@/types";
+import type { CrashIssueDetail, CrashIssuePage, CrashIssueStatus, DsymPage, MappingPage } from "@/types";
 import { apiRequest } from "./client";
 import { buildQuery } from "./query";
 import type { UserRef } from "@/lib/platforms";
@@ -30,4 +30,9 @@ export function updateCrashIssueStatus(projectId: string, issueId: string, statu
 /** Uploaded dSYMs of a project, newest first. */
 export function getDsyms(projectId: string, page: { page: number; limit: number }, signal?: AbortSignal) {
   return apiRequest<DsymPage>(`/api/v1/symbols/projects/${encodeURIComponent(projectId)}/dsyms${buildQuery(page)}`, { signal });
+}
+
+/** Uploaded mapping files of the project's Android builds, newest first. */
+export function getMappingFiles(projectId: string, page: { page: number; limit: number }, signal?: AbortSignal) {
+  return apiRequest<MappingPage>(`/api/v1/symbols/projects/${encodeURIComponent(projectId)}/mappings${buildQuery(page)}`, { signal });
 }

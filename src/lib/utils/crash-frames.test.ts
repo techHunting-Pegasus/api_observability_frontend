@@ -33,8 +33,19 @@ describe("crash frame helpers", () => {
   });
 
   it("explains a missing dSYM with the UUID, and says nothing when symbolicated", () => {
-    expect(symbolicationNote({ symbolicationStatus: "pending_symbols", missingUuids: ["ABC"] })).toContain("ABC");
-    expect(symbolicationNote({ symbolicationStatus: "symbolicated", missingUuids: [] })).toBeNull();
+    expect(symbolicationNote({ platform: "ios", symbolicationStatus: "pending_symbols", missingUuids: ["ABC"] })).toContain("ABC");
+    expect(symbolicationNote({ platform: "ios", symbolicationStatus: "symbolicated", missingUuids: [] })).toBeNull();
+  });
+
+  it("asks for the mapping file on Android", () => {
+    const note = symbolicationNote({ platform: "android", symbolicationStatus: "pending_symbols", missingUuids: ["1.4 (12)"] });
+    expect(note).toContain("mapping file");
+    expect(note).toContain("1.4 (12)");
+    expect(note).not.toContain("dSYM");
+  });
+
+  it("never shows an empty line for an Android frame without a function", () => {
+    expect(frameTitle(frame({ address: "", imageName: null, offset: null }))).toBe("Unknown function");
   });
 
   it("formats file sizes", () => {
